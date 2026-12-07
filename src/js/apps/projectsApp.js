@@ -259,11 +259,61 @@ const MNEMOSYNE = {
   github: 'https://github.com/AdityaShinde-git/Mnemosyne'
 };
 
+const THESAGRA = {
+  id: 'thesagra',
+  title: 'THESAGRA – Relational Database Engine',
+  subtitle: 'Relational database engine built from scratch',
+  period: '2026',
+  tech: ['Python', 'SQL', 'TCP', 'WAL'],
+  overview: 'A relational database engine in Python with a custom SQL parser, query execution layer, catalog management and primary-key indexing. It has page-based storage, transactions and write-ahead logging (WAL) with crash recovery, and a threaded TCP server with TLS, authentication, audit logging and a Python driver.',
+  github: 'https://github.com/AdityaShinde-git/THESAGRA-',
+  weight: 100
+};
+
+const STOCKROOM = {
+  id: 'stockroom',
+  title: 'Stockroom – Inventory and Order Management',
+  subtitle: 'Inventory and order management on THESAGRA',
+  period: '2026',
+  tech: ['Python', 'FastAPI', 'Pydantic', 'JavaScript'],
+  overview: 'A FastAPI application covering products, suppliers, purchase orders, partial receiving, stock adjustments and stock-movement history, with THESAGRA as its database engine. Secured with workspace-based role permissions, password authentication, sessions, CSRF protection and idempotent order workflows.',
+  liveUrl: 'https://stockroom-production-ac27cb95.up.railway.app',
+  github: 'https://github.com/AdityaShinde-git/stockroom',
+  weight: 92
+};
+
+const DAFCA = {
+  id: 'dafca',
+  title: 'Dafca – Real-Time Chat Application',
+  subtitle: 'Real-time messaging with persistent conversations and file sharing',
+  period: 'Jan 2025 – Apr 2025',
+  tech: ['React', 'Express.js', 'MongoDB'],
+  overview: 'A real-time messaging platform with persistent conversations, file sharing, and backend APIs for real-time communication.',
+  weight: 62
+};
+
+// Weight decides the order, highest first. Projects without an explicit weight get one from this list,
+// and anything unknown keeps its place in the resume data after them.
+const WEIGHTS = [[/thesagra/i, 100], [/stockroom/i, 92], [/mnemosyne/i, 88], [/oms|hr management/i, 70], [/dafca|chat/i, 62]];
+const KNOWN = [THESAGRA, STOCKROOM, MNEMOSYNE, DAFCA];
+
+function mergeProjects(list) {
+  const have = t => list.some(p => new RegExp(t, 'i').test(p.title || ''));
+  return [...list, ...KNOWN.filter(k => !have(k.id))];
+}
+function orderProjects(list) {
+  const w = (p, i) => {
+    if (typeof p.weight === 'number') return p.weight;
+    const hit = WEIGHTS.find(([re]) => re.test(p.title || ''));
+    return hit ? hit[1] : 50 - i * 0.01;
+  };
+  return list.map((p, i) => ({ p, i, w: w(p, i) })).sort((a, b) => b.w - a.w || a.i - b.i).map(x => x.p);
+}
+
 export function createProjectsAppContent(initialProjectId = '') {
-  // Mnemosyne is added here when the resume data does not list it yet, so the page works either way.
-  const projects = /mnemosyne/i.test(JSON.stringify(resumeData.projects.map(p => p.title)))
-    ? resumeData.projects
-    : [...resumeData.projects, MNEMOSYNE];
+  // Projects this page knows about even if the resume data does not list them yet, plus the display order:
+  // heaviest (most technically weighty) first. Set `weight` on a project in resumeData to override.
+  const projects = orderProjects(mergeProjects(resumeData.projects));
   const n = projects.length;
   const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 

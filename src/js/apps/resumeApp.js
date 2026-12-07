@@ -18,7 +18,7 @@ export function createResumeAppContent() {
     </header>
     <div class="career-scroll">
       <section class="career-opening">
-        <div class="career-opening-aside"><span>ENGINEERING<br />PROFILE</span><span>VERIFIED AGAINST<br />SOURCE RESUME</span></div>
+        <div class="career-opening-aside"><span>ENGINEERING<br />PROFILE</span><span>UPDATED<br />DEC 2026</span></div>
         <div class="career-opening-main">
           <p class="career-kicker">ADITYA SHINDE <span>·</span> ${escapeHTML(person.location)}</p>
           <h1>Building for<br /><em>the real world.</em></h1>
@@ -53,6 +53,25 @@ export function createResumeAppContent() {
           <span>${escapeHTML(person.university)} · ${escapeHTML(person.educationPeriod)}</span>
           <h3>${escapeHTML(person.degree)}</h3>
           <p>CGPA <b>${escapeHTML(person.cgpa)}</b></p>
+        </div>
+      </section>
+      <section class="career-projects">
+        <div class="career-projects-heading"><span>03 / PROJECTS</span><h2>Built from<br /><em>the ground up.</em></h2></div>
+        <div class="career-project-list">
+          ${resumeData.projects.map((project, index) => `
+            <article class="career-project">
+              <span class="career-project-number">0${index + 1}</span>
+              <div>
+                <h3>${escapeHTML(project.title)}</h3>
+                <p>${escapeHTML(project.overview)}</p>
+                <div class="career-tech">${project.tech.map(technology => `<span>${escapeHTML(technology)}</span>`).join('')}</div>
+                <div class="career-project-links">
+                  ${project.github ? `<a href="${escapeHTML(project.github)}" target="_blank" rel="noreferrer">SOURCE ↗</a>` : ''}
+                  ${project.liveUrl ? `<a href="${escapeHTML(project.liveUrl)}" target="_blank" rel="noreferrer">LIVE ↗</a>` : ''}
+                </div>
+              </div>
+            </article>
+          `).join('')}
         </div>
       </section>
       <footer class="career-footer"><span>GOOD WORK IS A TEAM SPORT.</span><a href="#work" data-portfolio-route="projects">VIEW SELECTED PROJECTS ↗</a></footer>

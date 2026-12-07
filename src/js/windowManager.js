@@ -1,5 +1,4 @@
 import { sound } from './soundEngine.js';
-import { SVG_ICONS } from './svgIcons.js';
 
 export class WindowManager {
   constructor(desktopElement, dockElement) {
@@ -28,8 +27,8 @@ export class WindowManager {
     }
 
     const windowEl = document.createElement('div');
-    const portfolioApp = ['projects', 'resume', 'skills', 'contact'].includes(id);
-    const immersiveApp = id === 'projects' || id === 'skills';
+    const portfolioApp = ['projects', 'resume', 'contact'].includes(id);
+    const immersiveApp = id === 'projects';
     windowEl.className = `os-window ${isTerminal ? 'terminal-window-style' : ''} ${portfolioApp ? 'portfolio-workspace' : ''} ${immersiveApp ? 'portfolio-immersive-workspace' : ''}`;
     windowEl.id = `win-${id}`;
 
@@ -63,29 +62,20 @@ export class WindowManager {
 
     windowEl.innerHTML = `
       <div class="window-header">
-        <div class="window-controls">
-          <button class="win-btn win-close" title="Close Window" data-action="close">
-            <svg viewBox="0 0 24 24" width="8" height="8" stroke="currentColor" stroke-width="3" fill="none"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
-          <button class="win-btn win-minimize" title="Minimize to Dock" data-action="minimize">
-            <svg viewBox="0 0 24 24" width="8" height="8" stroke="currentColor" stroke-width="3" fill="none"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          </button>
-          <button class="win-btn win-maximize" title="Maximize / Restore" data-action="maximize">
-            <svg viewBox="0 0 24 24" width="8" height="8" stroke="currentColor" stroke-width="3" fill="none"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
-          </button>
-        </div>
-
         <div class="window-title">
           <span class="window-title-icon">${iconSvg || ''}</span>
           <span class="window-title-text">${title}</span>
         </div>
 
-        <div class="window-utility-bar">
-          <button class="utility-btn" title="Snap Left (50%)" data-action="snap-left">
-            ${SVG_ICONS.snapLeft}
+        <div class="window-actions">
+          <button class="window-action-btn" type="button" aria-label="Minimize window" title="Minimize to Dock" data-action="minimize">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M5 12h14"></path></svg>
           </button>
-          <button class="utility-btn" title="Snap Right (50%)" data-action="snap-right">
-            ${SVG_ICONS.snapRight}
+          <button class="window-action-btn" type="button" aria-label="Maximize window" title="Maximize / Restore" data-action="maximize">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><rect x="5" y="5" width="14" height="14" rx="1"></rect></svg>
+          </button>
+          <button class="window-action-btn window-action-close" type="button" aria-label="Close window" title="Close Window" data-action="close">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="m6 6 12 12M18 6 6 18"></path></svg>
           </button>
         </div>
       </div>
@@ -166,8 +156,6 @@ export class WindowManager {
       if (action === 'close') this.closeWindow(id);
       if (action === 'minimize') this.minimizeWindow(id);
       if (action === 'maximize') this.toggleMaximize(id);
-      if (action === 'snap-left') this.snapWindow(id, 'left');
-      if (action === 'snap-right') this.snapWindow(id, 'right');
     });
 
     // Double click header to maximize
@@ -260,21 +248,6 @@ export class WindowManager {
     };
 
     resizeHandle.addEventListener('mousedown', onResizeDown);
-  }
-
-  snapWindow(id, direction) {
-    const win = this.windows.get(id);
-    if (!win) return;
-
-    win.element.style.top = '36px';
-    win.element.style.height = 'calc(100vh - 100px)';
-    win.element.style.width = 'calc(50vw - 12px)';
-
-    if (direction === 'left') {
-      win.element.style.left = '6px';
-    } else {
-      win.element.style.left = '50vw';
-    }
   }
 
   focusWindow(id) {
@@ -392,10 +365,6 @@ export class WindowManager {
       && activeWindow.element.classList.contains('portfolio-immersive-workspace')
     );
     this.desktop.classList.toggle('immersive-experience-active', isImmersive);
-    this.desktop.classList.toggle(
-      'skills-experience-active',
-      isImmersive && activeWindow.id === 'skills'
-    );
   }
 
   updateDockState() {

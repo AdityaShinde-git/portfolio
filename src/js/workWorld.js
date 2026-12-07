@@ -200,6 +200,19 @@ const addRim = shader => {
   );
 };
 
+function scheduleIdleWork(callback) {
+  if (window.requestIdleCallback) {
+    return { kind: 'idle', id: window.requestIdleCallback(callback, { timeout: 1200 }) };
+  }
+  return { kind: 'timeout', id: window.setTimeout(callback, 80) };
+}
+
+function cancelIdleWork(task) {
+  if (!task) return;
+  if (task.kind === 'idle') window.cancelIdleCallback?.(task.id);
+  else clearTimeout(task.id);
+}
+
 // dust: sparse clouds of fine beads (blue, violet, rose, teal, a little green), muted
 const DUST_PALETTE = [0x4f6fe0, 0x8f6ad0, 0xcf6fa8, 0x45b5a5, 0x72c283, 0xb9c6d8].map(h => new THREE.Color(h));
 
@@ -1067,6 +1080,8 @@ export class WorkWorld {
     this._trailPtr = new THREE.Vector2();
     this._trailHeld = false;
     this._ptrLive = false; // true once the pointer has moved since a study opened (so the click itself doesn't erode the panel)
+    this._inkBuildTask = null;
+    this._reelWarmTask = null;
 
     this.reducedMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.reduced = !!this.reducedMotionQuery?.matches;
@@ -1124,12 +1139,11 @@ export class WorkWorld {
     this._buildCards();
     this._loadPanelFonts();
     this._buildParticles();
-    this._buildInk();
     this._buildShed();
     this._buildComposer(bounds);
     // compile shaders and build the film worlds in the background, one small step per idle slice, never blocking
-    // the main thread: the page stays smooth if the visitor scrolls or opens a card straight away
-    this._warmQueue = [() => this._warmShaders(), ...this.cards.filter(c => c.art.reel).map(c => () => c.art.reel.warm())];
+    // the main thread. Project reels are created only when their case study is opened.
+    this._warmQueue = [() => this._warmShaders()];
     this._warmNext = () => {
       if (this.disposed) return;
       const step = this._warmQueue.shift();
@@ -1401,9 +1415,13 @@ export class WorkWorld {
       // base art (generated or screenshot) vs. the beat-driven texture used during a case study
       const art = { base: fallback, dyn: null, canvas: null, showingDyn: false, reel: null };
       if (!project.image) {
-        // no real media supplied: the card plays a generated short film while its case study is open
-        art.reel = createReel({ renderer: this.renderer, project, index, total, accent, compact: this.compact });
-        this._reels.push(art.reel);
+        art.createReel = () => {
+          if (!art.reel) {
+            art.reel = createReel({ renderer: this.renderer, project, index, total, accent, compact: this.compact });
+            this._reels.push(art.reel);
+          }
+          return art.reel;
+        };
       }
       const material = new THREE.ShaderMaterial({
         uniforms: {
@@ -1585,6 +1603,7 @@ export class WorkWorld {
   }
 
   _updateInk(delta, sm) {
+    if (!this.ink) return;
     const u = this.ink.material.uniforms;
     const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     const aspect = this.camera.aspect;
@@ -1669,6 +1688,7 @@ export class WorkWorld {
   // The pointer leaves a trail of points on the panel. Each fades out over ~1.8s, so the hole follows the
   // cursor, holds while it rests, and closes up behind it.
   _updateShed(delta, fc, hitUv) {
+    if (!this.shed) return;
     const trail = this._trail;
     const LIFE = 2.0;
     if (fc && hitUv && fc.part > 0.9) {
@@ -1733,23 +1753,60 @@ export class WorkWorld {
 
   /* ---------- interaction ---------- */
 
+  _cancelIdleTask(name) {
+    cancelIdleWork(this[name]);
+    this[name] = null;
+  }
+
+  _applyFocusTint(index) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    new THREE.Color(this.cards[index].accent).getHSL(hsl, THREE.SRGBColorSpace);
+    const s = Math.min(0.9, Math.max(hsl.s, 0.6));
+    this._tint.setHSL(hsl.h, s * 0.9, 0.1, THREE.SRGBColorSpace);
+    if (!this.ink) return;
+    const iu = this.ink.material.uniforms;
+    iu.uColA.value.setHSL(hsl.h, s, 0.13, THREE.SRGBColorSpace);
+    iu.uColB.value.setHSL(hsl.h, s, 0.3, THREE.SRGBColorSpace);
+    iu.uColC.value.setHSL(hsl.h, Math.min(1, s * 1.1), 0.5, THREE.SRGBColorSpace);
+  }
+
+  _scheduleStudyInk() {
+    if (this.ink || this._inkBuildTask) return;
+    this._inkBuildTask = scheduleIdleWork(() => {
+      this._inkBuildTask = null;
+      if (this.disposed || this.focusIndex < 0) return;
+      this._buildInk();
+      this._applyFocusTint(this.focusIndex);
+    });
+  }
+
+  _scheduleFocusedReel(index) {
+    this._cancelIdleTask('_reelWarmTask');
+    const card = this.cards[index];
+    if (!card?.art.createReel || card.art.reel) return;
+    this._reelWarmTask = scheduleIdleWork(() => {
+      this._reelWarmTask = null;
+      if (this.disposed || this.focusIndex !== index) return;
+      card.art.createReel().warm();
+    });
+  }
+
   setFocus(index) {
     const next = Number.isInteger(index) && index >= 0 && index < this.cards.length ? index : -1;
     if (next !== this.focusIndex) this.pulse = 1; // a burst of warp/aberration on every open/close
     // each project tints the whole world with its own accent
     if (next >= 0) {
-      const hsl = { h: 0, s: 0, l: 0 };
-      new THREE.Color(this.cards[next].accent).getHSL(hsl, THREE.SRGBColorSpace);
-      const s = Math.min(0.9, Math.max(hsl.s, 0.6));
-      this._tint.setHSL(hsl.h, s * 0.9, 0.1, THREE.SRGBColorSpace);
-      const iu = this.ink.material.uniforms;
-      iu.uColA.value.setHSL(hsl.h, s, 0.13, THREE.SRGBColorSpace);
-      iu.uColB.value.setHSL(hsl.h, s, 0.3, THREE.SRGBColorSpace);
-      iu.uColC.value.setHSL(hsl.h, Math.min(1, s * 1.1), 0.5, THREE.SRGBColorSpace);
+      this._applyFocusTint(next);
     }
     if (next >= 0 && next !== this.focusIndex) this._ptrLive = false;
     if (next !== this.focusIndex) { this._trail.length = 0; this._trailHeld = false; }
     this.focusIndex = next;
+    if (next >= 0) {
+      this._scheduleStudyInk();
+      this._scheduleFocusedReel(next);
+    } else {
+      this._cancelIdleTask('_reelWarmTask');
+    }
     if (this.focusIndex >= 0) {
       this.hoverIndex = -1;
       this._cursorTarget().style.cursor = '';
@@ -2106,6 +2163,8 @@ export class WorkWorld {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     (this._warmTimers || []).forEach(clearTimeout);
+    this._cancelIdleTask('_inkBuildTask');
+    this._cancelIdleTask('_reelWarmTask');
     this.resizeObserver?.disconnect();
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('click', this._onClick);

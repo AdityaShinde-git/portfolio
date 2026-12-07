@@ -86,3 +86,53 @@ export function singleton(cache, build) {
     return w;
   };
 }
+
+/* A field of lit boxes (instanced): per-box colour and edge glow, soft light, distance fog. */
+const BOX_V = /* glsl */ `
+  attribute vec3 aCol; attribute float aGlow;
+  varying vec3 vCol; varying float vGlow; varying vec3 vL; varying vec3 vN; varying float vDist; varying vec3 vW;
+  void main() {
+    mat4 m = modelMatrix * instanceMatrix;
+    vec4 wp = m * vec4(position, 1.0);
+    vCol = aCol; vGlow = aGlow; vL = position; vW = wp.xyz;
+    vN = normalize(mat3(m) * normal / vec3(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz)) * 1.0);
+    vec4 mv = viewMatrix * wp; vDist = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const BOX_F = /* glsl */ `
+  precision highp float;
+  varying vec3 vCol; varying float vGlow; varying vec3 vL; varying vec3 vN; varying float vDist; varying vec3 vW;
+  uniform vec3 uFog, uEdge; uniform float uFogD, uTime;
+  void main() {
+    vec3 n = normalize(vN);
+    float diff = 0.3 + 0.7 * max(dot(n, normalize(vec3(-0.35, 0.8, 0.5))), 0.0);
+    vec3 a = abs(vL);
+    float e = step(0.455, a.x) + step(0.455, a.y) + step(0.455, a.z);
+    float edge = step(1.5, e);
+    float pulse = 0.65 + 0.35 * sin(uTime * 1.6 + vW.x * 0.35 + vW.z * 0.21);
+    vec3 col = vCol * diff + uEdge * edge * vGlow * pulse * 1.6;
+    float fog = 1.0 - exp(-uFogD * uFogD * vDist * vDist);
+    gl_FragColor = vec4(mix(col, uFog, clamp(fog, 0.0, 1.0)), 1.0);
+  }
+`;
+export function makeBoxField(count, fogColor, fogD) {
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  const col = new Float32Array(count * 3), glow = new Float32Array(count);
+  g.setAttribute('aCol', new THREE.InstancedBufferAttribute(col, 3));
+  g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(glow, 1));
+  const mat = new THREE.ShaderMaterial({ vertexShader: BOX_V, fragmentShader: BOX_F, uniforms: { uFog: { value: fogColor }, uEdge: { value: new THREE.Color(1, 0.7, 0.3) }, uFogD: { value: fogD }, uTime: { value: 0 } } });
+  const mesh = new THREE.InstancedMesh(g, mat, count);
+  mesh.frustumCulled = false;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  let n = 0;
+  return {
+    mesh, mat, get n() { return n; },
+    add(x, y, z, sx, sy, sz, r, gg, b, gl = 0) {
+      m.compose(p.set(x, y, z), q, s.set(sx, sy, sz)); mesh.setMatrixAt(n, m);
+      col[n * 3] = r; col[n * 3 + 1] = gg; col[n * 3 + 2] = b; glow[n] = gl; return n++;
+    },
+    move(i, x, y, z, sx, sy, sz) { m.compose(p.set(x, y, z), q, s.set(sx, sy, sz)); mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; },
+    done() { mesh.count = n; }
+  };
+}

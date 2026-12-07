@@ -3,11 +3,19 @@ import { TerminalEngine } from './js/terminalEngine.js';
 import { ControlCenter } from './js/controlCenter.js';
 import { SVG_ICONS } from './js/svgIcons.js';
 import { sound } from './js/soundEngine.js';
+import { applyWallpaper, loadPreferences } from './js/preferences.js';
 
 import { createResumeAppContent } from './js/apps/resumeApp.js';
 import { createProjectsAppContent } from './js/apps/projectsApp.js';
-import { createSkillsAppContent } from './js/apps/skillsApp.js';
 import { createContactAppContent } from './js/apps/contactApp.js';
+import { createSettingsAppContent } from './js/apps/settingsApp.js';
+import {
+  createCalculatorAppContent,
+  createCalendarAppContent,
+  createFilesAppContent,
+  createNotesAppContent,
+  getSavedNote
+} from './js/apps/systemApps.js';
 
 function initHomeMotion() {
   const stage = document.getElementById('home-stage');
@@ -121,6 +129,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. Initialize Window Manager
   const wm = new WindowManager(desktop, dockContainer);
 
+  try {
+    const preferences = loadPreferences();
+    sound.enabled = preferences.soundEnabled;
+    document.body.dataset.motionPreference = preferences.reducedMotion ? 'reduced' : 'standard';
+    document.body.dataset.reducedMotion = String(preferences.reducedMotion);
+    applyWallpaper(desktop, preferences);
+  } catch (error) {
+    console.error('Unable to apply saved desktop preferences:', error);
+  }
+
   let threeBg = null;
   const scenePreferences = {
     isEnabled: () => Boolean(threeBg && threeBg.isEnabled),
@@ -139,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // 2. Initialize Control Center & Spotlight Search
-  const controlCenter = new ControlCenter(desktop, scenePreferences);
+  const controlCenter = new ControlCenter(desktop);
 
   // App Launcher Registry
   const appsRegistry = {
@@ -165,19 +183,47 @@ document.addEventListener('DOMContentLoaded', () => {
       height: 760,
       createContent: createResumeAppContent
     },
+    files: {
+      title: 'Files',
+      iconSvg: SVG_ICONS.files,
+      width: 780,
+      height: 540,
+      createContent: createFilesAppContent
+    },
+    notes: {
+      title: 'Notes',
+      iconSvg: SVG_ICONS.notes,
+      width: 700,
+      height: 540,
+      createContent: createNotesAppContent
+    },
+    calendar: {
+      title: 'Calendar',
+      iconSvg: SVG_ICONS.calendar,
+      width: 560,
+      height: 540,
+      createContent: createCalendarAppContent
+    },
+    calculator: {
+      title: 'Calculator',
+      iconSvg: SVG_ICONS.calculator,
+      width: 340,
+      height: 500,
+      createContent: createCalculatorAppContent
+    },
+    settings: {
+      title: 'Settings',
+      iconSvg: SVG_ICONS.settings,
+      width: 900,
+      height: 650,
+      createContent: () => createSettingsAppContent(scenePreferences)
+    },
     projects: {
       title: 'Selected projects — Aditya Shinde',
       iconSvg: SVG_ICONS.projects,
       width: 1320,
       height: 780,
       createContent: projectId => createProjectsAppContent(projectId)
-    },
-    skills: {
-      title: 'Engineering map — Skills in context',
-      iconSvg: SVG_ICONS.skills,
-      width: 1240,
-      height: 760,
-      createContent: createSkillsAppContent
     },
     contact: {
       title: 'Contact — Aditya Shinde',
@@ -191,7 +237,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const routeForApp = {
     projects: 'work',
     resume: 'resume',
-    skills: 'skills',
     contact: 'contact'
   };
   const appForRoute = Object.fromEntries(
@@ -199,11 +244,15 @@ document.addEventListener('DOMContentLoaded', () => {
   );
 
   const shortcuts = [
+    ['files', 'Files'],
+    ['notes', 'Notes'],
+    ['calendar', 'Calendar'],
+    ['calculator', 'Calculator'],
     ['projects', 'Work'],
-    ['skills', 'Skills'],
     ['resume', 'Resume'],
     ['contact', 'Contact'],
-    ['terminal', 'Terminal']
+    ['terminal', 'Terminal'],
+    ['settings', 'Settings']
   ];
   const desktopShortcuts = document.getElementById('desktop-app-shortcuts');
   const dockShortcuts = document.getElementById('dock-app-shortcuts');
@@ -243,12 +292,40 @@ document.addEventListener('DOMContentLoaded', () => {
   updateClock();
   setInterval(updateClock, 30_000);
 
+  const widgetTime = document.getElementById('desktop-widget-time');
+  const widgetDate = document.getElementById('desktop-widget-date');
+  const updateDesktopClock = () => {
+    const now = new Date();
+    if (widgetTime) widgetTime.textContent = new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric', minute: '2-digit'
+    }).format(now);
+    if (widgetDate) widgetDate.textContent = new Intl.DateTimeFormat('en-IN', {
+      weekday: 'long', month: 'long', day: 'numeric'
+    }).format(now);
+  };
+  updateDesktopClock();
+  setInterval(updateDesktopClock, 30_000);
+
+  const notePreview = document.getElementById('desktop-note-preview');
+  const updateNotePreview = () => {
+    if (!notePreview) return;
+    try {
+      const note = getSavedNote().trim();
+      notePreview.textContent = note ? note.slice(0, 100) : 'Nothing saved yet.';
+    } catch (error) {
+      notePreview.textContent = 'Notes are unavailable in this browser.';
+      console.error('Unable to read desktop note:', error);
+    }
+  };
+  updateNotePreview();
+  window.addEventListener('desktop-note-updated', updateNotePreview);
+
   // Helper to open app by string key
   function openAppByName(name, updateRoute = true, replaceExperience = false, projectId = '') {
     const requestedKey = name.toLowerCase().trim();
     const key = requestedKey === 'work' ? 'projects' : requestedKey;
 
-    if (key === 'control-center' || key === 'settings') {
+    if (key === 'control-center') {
       controlCenter.toggle();
       return;
     }
@@ -348,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('top-open-terminal')?.addEventListener('click', () => openAppByName('terminal'));
   document.getElementById('top-open-projects')?.addEventListener('click', () => openAppByName('projects', true, true));
   document.getElementById('top-open-resume')?.addEventListener('click', () => openAppByName('resume', true, true));
-  document.getElementById('top-open-skills')?.addEventListener('click', () => openAppByName('skills', true, true));
+  document.getElementById('top-open-settings')?.addEventListener('click', () => openAppByName('settings'));
   document.getElementById('top-recruit-btn')?.addEventListener('click', () => openAppByName('contact', true, true));
 
   // Global Keyboard Shortcut: Cmd+K / Ctrl+K for Spotlight

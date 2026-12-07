@@ -96,8 +96,39 @@ export const SVG_ICONS = {
     </svg>
   `,
 
-  snapLeft: `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>`,
-  snapRight: `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>`,
+  files: `
+    <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+      <rect x="7" y="13" width="50" height="40" rx="8" fill="#355b42"/>
+      <path d="M7 22h50" stroke="#a9d2a7" stroke-width="2"/>
+      <circle cx="15" cy="18" r="1.5" fill="#d7edbd"/><circle cx="21" cy="18" r="1.5" fill="#d7edbd"/>
+      <path d="M17 33h30M17 40h22" stroke="#d7edbd" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  `,
+
+  notes: `
+    <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+      <rect x="13" y="8" width="38" height="48" rx="8" fill="#c8a95e"/>
+      <path d="M21 21h22M21 29h22M21 37h15" stroke="#fff6d8" stroke-width="3" stroke-linecap="round"/>
+      <path d="M39 48l8-8v8h-8Z" fill="#fff0bd"/>
+    </svg>
+  `,
+
+  calendar: `
+    <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+      <rect x="9" y="13" width="46" height="42" rx="8" fill="#376b85"/>
+      <path d="M9 25h46M21 8v11M43 8v11" stroke="#d6edf3" stroke-width="3" stroke-linecap="round"/>
+      <path d="M19 34h6M30 34h6M41 34h5M19 43h6M30 43h6" stroke="#d6edf3" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  `,
+
+  calculator: `
+    <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+      <rect x="14" y="7" width="36" height="50" rx="8" fill="#565d68"/>
+      <rect x="20" y="14" width="24" height="10" rx="2" fill="#dce8d3"/>
+      <path d="M22 33h4M31 33h4M40 33h2M22 42h4M31 42h4M40 42h2M22 50h4M31 50h4M40 50h2" stroke="#dce8d3" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  `,
+
   reload: `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>`,
   pin: `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2v10m-4-6l8 0m-6 6l-3 6h10l-3-6"/></svg>`
 };

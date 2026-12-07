@@ -11,8 +11,8 @@
   <meta name="author" content="Aditya Shinde" />
 
   <!-- Stylesheet -->
-  <script type="module" crossorigin src="/assets/index-C0WDutrJ.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CCTMio9x.css">
+  <script type="module" crossorigin src="/assets/index-Bfq75xrn.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DWCbC-VQ.css">
 </head>
 <body>
 
@@ -56,17 +56,31 @@
         <button class="top-menu-item" id="top-open-terminal" type="button">Terminal</button>
         <button class="top-menu-item" id="top-open-projects" type="button">Work</button>
         <button class="top-menu-item" id="top-open-resume" type="button">Resume</button>
-        <button class="top-menu-item" id="top-open-skills" type="button">Skills</button>
+        <button class="top-menu-item" id="top-open-settings" type="button">Settings</button>
       </div>
 
       <div class="top-bar-right">
-        <button class="top-btn-chip" id="top-spotlight-trigger">Preferences</button>
+        <button class="top-btn-chip" id="top-spotlight-trigger">Search</button>
         <button class="top-btn-chip top-btn-glow" id="top-recruit-btn">Contact</button>
         <time class="top-sys-clock" id="system-clock" aria-label="Current date and time"></time>
       </div>
     </header>
 
     <nav class="desktop-icons-container" id="desktop-app-shortcuts" aria-label="Desktop applications"></nav>
+
+    <aside class="desktop-widgets" aria-label="Desktop widgets">
+      <button class="desktop-widget desktop-calendar-widget" type="button" data-launch-app="calendar">
+        <span class="desktop-widget-label">TODAY</span>
+        <strong id="desktop-widget-time">--:--</strong>
+        <span id="desktop-widget-date">Loading date…</span>
+        <small>Open Calendar <span aria-hidden="true">↗</span></small>
+      </button>
+      <button class="desktop-widget desktop-notes-widget" type="button" data-launch-app="notes">
+        <span class="desktop-widget-label">QUICK NOTE</span>
+        <span class="desktop-note-preview" id="desktop-note-preview">Nothing saved yet.</span>
+        <small>Open Notes <span aria-hidden="true">↗</span></small>
+      </button>
+    </aside>
 
     <main class="home-stage" aria-labelledby="home-headline" id="home-stage">
       <!-- Ambient scanline decoration -->
