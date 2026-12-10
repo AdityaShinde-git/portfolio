@@ -48,7 +48,6 @@ export function createNotesAppContent() {
     try {
       localStorage.setItem(NOTES_KEY, editor.value);
       saveState.textContent = 'Saved locally';
-      window.dispatchEvent(new CustomEvent('desktop-note-updated'));
     } catch (error) {
       saveState.textContent = `Could not save: ${error.message}`;
     }

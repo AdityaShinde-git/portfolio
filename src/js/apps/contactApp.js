@@ -13,8 +13,8 @@ export function createContactAppContent() {
 
   container.innerHTML = `
     <header class="contact-nav">
-      <a class="contact-wordmark" href="#home" aria-label="Return home">AS<span> / CONTACT</span></a>
-      <span class="contact-nav-note">ADITYA SHINDE · ${escapeHTML(person.location.split(',')[0])}</span>
+      <a class="contact-wordmark" href="#home" aria-label="Return home">ADITYA SHINDE<span> / CONTACT</span></a>
+      <span class="contact-nav-note">${escapeHTML(person.location)}</span>
       <a href="#work" data-portfolio-route="projects" class="contact-nav-link">SEE MY WORK ↗</a>
     </header>
     <div class="contact-scroll">
@@ -26,8 +26,22 @@ export function createContactAppContent() {
           <a class="contact-email-cta" href="mailto:${escapeHTML(person.email)}">Write me an email <span>↗</span></a>
         </div>
         <div class="contact-orbit-art" aria-hidden="true">
+          <svg class="contact-network" viewBox="0 0 300 300" focusable="false">
+            <g class="contact-network-lines">
+              <path d="M40 77 91 56 132 82 184 47 252 78M40 77 57 143 119 133 132 82M184 47 208 117 252 78M57 143 88 209 149 190 208 117M149 190 187 245 244 211 208 117M88 209 50 252M244 211 263 158"/>
+            </g>
+            <g class="contact-network-points">
+              <circle cx="40" cy="77" r="2.5"/><circle cx="91" cy="56" r="2"/>
+              <circle cx="132" cy="82" r="2.5"/><circle cx="184" cy="47" r="2"/>
+              <circle cx="252" cy="78" r="2.5"/><circle cx="57" cy="143" r="2"/>
+              <circle cx="119" cy="133" r="2.5"/><circle cx="208" cy="117" r="2.5"/>
+              <circle cx="88" cy="209" r="2"/><circle cx="149" cy="190" r="2.5"/>
+              <circle cx="187" cy="245" r="2"/><circle cx="244" cy="211" r="2.5"/>
+              <circle cx="50" cy="252" r="2"/><circle cx="263" cy="158" r="2"/>
+            </g>
+          </svg>
           <div class="contact-orbit orbit-a"></div><div class="contact-orbit orbit-b"></div>
-          <div class="contact-orbit-core"><span>AS</span><small>OPEN CHANNEL</small></div>
+          <div class="contact-orbit-core"><span></span><small>OPEN CHANNEL</small></div>
           <span class="contact-orbit-label orbit-label-a">SOFTWARE</span>
           <span class="contact-orbit-label orbit-label-b">SYSTEMS</span>
         </div>

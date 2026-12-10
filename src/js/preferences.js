@@ -1,6 +1,7 @@
 export const DEFAULT_PREFERENCES = {
   wallpaper: 'default',
   customWallpaper: '',
+  showDesktopIcons: true,
   reducedMotion: false,
   soundEnabled: true
 };
@@ -23,6 +24,7 @@ export function loadPreferences() {
         && /^data:image\/(?:jpeg|png|webp);base64,/.test(parsed.customWallpaper)
         ? parsed.customWallpaper
         : '',
+      showDesktopIcons: parsed.showDesktopIcons !== false,
       reducedMotion: parsed.reducedMotion === true,
       soundEnabled: parsed.soundEnabled !== false
     };

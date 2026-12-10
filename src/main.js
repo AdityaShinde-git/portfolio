@@ -13,96 +13,8 @@ import {
   createCalculatorAppContent,
   createCalendarAppContent,
   createFilesAppContent,
-  createNotesAppContent,
-  getSavedNote
+  createNotesAppContent
 } from './js/apps/systemApps.js';
-
-function initHomeMotion() {
-  const stage = document.getElementById('home-stage');
-  if (!stage) return;
-
-  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const shouldReduceMotion = () => document.body.dataset.reducedMotion === 'true'
-    || (document.body.dataset.motionPreference !== 'standard' && reducedMotionQuery.matches);
-  const cards = stage.querySelectorAll('.home-stat-card');
-  let pointerFrame = 0;
-  let pendingPointer = null;
-
-  const resetPointer = () => {
-    if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
-    pointerFrame = 0;
-    pendingPointer = null;
-    stage.style.setProperty('--pointer-x', '68%');
-    stage.style.setProperty('--pointer-y', '50%');
-    stage.style.setProperty('--atmosphere-x', '0px');
-    stage.style.setProperty('--atmosphere-y', '0px');
-    cards.forEach(card => {
-      card.style.setProperty('--tilt-x', '0deg');
-      card.style.setProperty('--tilt-y', '0deg');
-      card.style.setProperty('--card-light-x', '50%');
-      card.style.setProperty('--card-light-y', '50%');
-    });
-  };
-
-  document.addEventListener('pointermove', event => {
-    if (shouldReduceMotion() || event.pointerType === 'touch') return;
-    const target = event.target instanceof Element ? event.target : null;
-    const eventBounds = stage.getBoundingClientRect();
-    const insideStage = event.clientX >= eventBounds.left && event.clientX <= eventBounds.right
-      && event.clientY >= eventBounds.top && event.clientY <= eventBounds.bottom;
-    const overInterface = target?.closest('.os-top-bar, .desktop-icons-container, .os-dock-container, .os-window, .control-center-modal');
-    if (!insideStage || overInterface) {
-      resetPointer();
-      return;
-    }
-
-    pendingPointer = { x: event.clientX, y: event.clientY, target: event.target };
-    if (pointerFrame) return;
-
-    pointerFrame = window.requestAnimationFrame(() => {
-      pointerFrame = 0;
-      if (!pendingPointer) return;
-      const pointer = pendingPointer;
-
-      const bounds = stage.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (pointer.x - bounds.left) / bounds.width));
-      const y = Math.max(0, Math.min(1, (pointer.y - bounds.top) / bounds.height));
-      stage.style.setProperty('--pointer-x', `${(x * 100).toFixed(1)}%`);
-      stage.style.setProperty('--pointer-y', `${(y * 100).toFixed(1)}%`);
-      stage.style.setProperty('--atmosphere-x', `${((x - 0.5) * 24).toFixed(1)}px`);
-      stage.style.setProperty('--atmosphere-y', `${((y - 0.5) * 18).toFixed(1)}px`);
-
-      const card = pointer.target.closest('.home-stat-card');
-      cards.forEach(item => {
-        if (item === card) return;
-        item.style.setProperty('--tilt-x', '0deg');
-        item.style.setProperty('--tilt-y', '0deg');
-        item.style.setProperty('--card-light-x', '50%');
-        item.style.setProperty('--card-light-y', '50%');
-      });
-      if (card) {
-        const cardBounds = card.getBoundingClientRect();
-        const cardX = Math.max(0, Math.min(1, (pointer.x - cardBounds.left) / cardBounds.width));
-        const cardY = Math.max(0, Math.min(1, (pointer.y - cardBounds.top) / cardBounds.height));
-        card.style.setProperty('--tilt-x', `${((cardX - 0.5) * 4).toFixed(2)}deg`);
-        card.style.setProperty('--tilt-y', `${((0.5 - cardY) * 4).toFixed(2)}deg`);
-        card.style.setProperty('--card-light-x', `${(cardX * 100).toFixed(1)}%`);
-        card.style.setProperty('--card-light-y', `${(cardY * 100).toFixed(1)}%`);
-      }
-      pendingPointer = null;
-    });
-  });
-
-  window.addEventListener('blur', resetPointer);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) resetPointer();
-  });
-  reducedMotionQuery.addEventListener?.('change', event => {
-    if (event.matches) resetPointer();
-  });
-
-  requestAnimationFrame(() => stage.classList.add('home-motion-ready'));
-}
 
 // Keep the entry transition brief and truthful; the WebGL scenes load on demand.
 (function initLoader() {
@@ -124,8 +36,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const dockContainer = document.getElementById('os-dock-container') || document.querySelector('.os-dock-container');
   const threeCanvasContainer = document.getElementById('three-canvas-container');
 
-  initHomeMotion();
-
   // 1. Initialize Window Manager
   const wm = new WindowManager(desktop, dockContainer);
 
@@ -134,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sound.enabled = preferences.soundEnabled;
     document.body.dataset.motionPreference = preferences.reducedMotion ? 'reduced' : 'standard';
     document.body.dataset.reducedMotion = String(preferences.reducedMotion);
+    desktop.dataset.showDesktopIcons = String(preferences.showDesktopIcons);
     applyWallpaper(desktop, preferences);
   } catch (error) {
     console.error('Unable to apply saved desktop preferences:', error);
@@ -216,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
       iconSvg: SVG_ICONS.settings,
       width: 900,
       height: 650,
-      createContent: () => createSettingsAppContent(scenePreferences)
+      createContent: () => createSettingsAppContent(scenePreferences, resetDesktopLayout)
     },
     projects: {
       title: 'Selected projects — Aditya Shinde',
@@ -277,6 +188,162 @@ document.addEventListener('DOMContentLoaded', () => {
     dockShortcuts.appendChild(dockItem);
   });
 
+  const iconPositionKey = 'aditya-desktop-icon-positions';
+  let savedIconLayouts = {};
+  try {
+    const storedLayouts = localStorage.getItem(iconPositionKey);
+    if (storedLayouts) {
+      const parsedLayouts = JSON.parse(storedLayouts);
+      if (parsedLayouts && typeof parsedLayouts === 'object' && !Array.isArray(parsedLayouts)) {
+        savedIconLayouts = parsedLayouts;
+      }
+    }
+  } catch (error) {
+    console.error('Unable to read desktop icon positions:', error);
+  }
+
+  const desktopIcons = [...desktopShortcuts.querySelectorAll('.desktop-icon-item')];
+  const getIconLayout = () => window.innerWidth <= 700
+    ? 'compact'
+    : (window.innerHeight < 640 ? 'short' : 'wide');
+  let activeIconLayout = getIconLayout();
+
+  const defaultIconPosition = index => {
+    if (activeIconLayout === 'compact') {
+      const columns = Math.max(1, Math.floor(desktopShortcuts.clientWidth / 58));
+      return { x: (index % columns) * 58, y: Math.floor(index / columns) * 60 };
+    }
+    if (activeIconLayout === 'short') {
+      return { x: (index % 2) * 76, y: Math.floor(index / 2) * 68 };
+    }
+    return { x: 0, y: index * 66 };
+  };
+
+  const clampIconPosition = (button, position) => ({
+    x: Math.max(0, Math.min(position.x, desktopShortcuts.clientWidth - button.offsetWidth)),
+    y: Math.max(0, Math.min(position.y, desktopShortcuts.clientHeight - button.offsetHeight))
+  });
+
+  const saveIconPositions = () => {
+    savedIconLayouts[activeIconLayout] = Object.fromEntries(desktopIcons.map(button => [
+      button.dataset.launchApp,
+      { x: parseFloat(button.style.left) || 0, y: parseFloat(button.style.top) || 0 }
+    ]));
+    try {
+      localStorage.setItem(iconPositionKey, JSON.stringify(savedIconLayouts));
+    } catch (error) {
+      console.error('Unable to save desktop icon positions:', error);
+    }
+  };
+
+  const arrangeDesktopIcons = (useSavedPositions = true) => {
+    activeIconLayout = getIconLayout();
+    if (activeIconLayout === 'compact') {
+      const columns = Math.max(1, Math.floor(desktopShortcuts.clientWidth / 58));
+      const rows = Math.ceil(desktopIcons.length / columns);
+      desktopShortcuts.style.height = `${rows * 60}px`;
+      desktop.style.setProperty('--desktop-icon-area-height', `${rows * 60}px`);
+    } else {
+      desktopShortcuts.style.height = '';
+      desktop.style.removeProperty('--desktop-icon-area-height');
+    }
+    const layout = savedIconLayouts[activeIconLayout] || {};
+    desktopIcons.forEach((button, index) => {
+      const storedPosition = useSavedPositions && layout[button.dataset.launchApp];
+      const position = storedPosition
+        && Number.isFinite(storedPosition.x)
+        && Number.isFinite(storedPosition.y)
+        ? storedPosition
+        : defaultIconPosition(index);
+      const boundedPosition = clampIconPosition(button, position);
+      button.style.left = `${boundedPosition.x}px`;
+      button.style.top = `${boundedPosition.y}px`;
+    });
+  };
+
+  const resetDesktopLayout = () => {
+    localStorage.removeItem(iconPositionKey);
+    savedIconLayouts = {};
+    arrangeDesktopIcons(false);
+  };
+
+  arrangeDesktopIcons();
+  window.addEventListener('resize', () => arrangeDesktopIcons());
+
+  desktopIcons.forEach(button => {
+    let pointerStart = null;
+    let startPosition = null;
+    let didMove = false;
+    let suppressNextClick = false;
+
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      desktopIcons.forEach(icon => icon.classList.toggle('is-selected', icon === button));
+      pointerStart = { x: event.clientX, y: event.clientY };
+      startPosition = {
+        x: parseFloat(button.style.left) || 0,
+        y: parseFloat(button.style.top) || 0
+      };
+      didMove = false;
+      button.setPointerCapture(event.pointerId);
+    });
+
+    button.addEventListener('pointermove', event => {
+      if (!pointerStart || !startPosition) return;
+      const deltaX = event.clientX - pointerStart.x;
+      const deltaY = event.clientY - pointerStart.y;
+      if (!didMove && Math.hypot(deltaX, deltaY) < 5) return;
+      didMove = true;
+      button.classList.add('is-dragging');
+      const position = clampIconPosition(button, {
+        x: startPosition.x + deltaX,
+        y: startPosition.y + deltaY
+      });
+      button.style.left = `${position.x}px`;
+      button.style.top = `${position.y}px`;
+      event.preventDefault();
+    });
+
+    const finishDrag = () => {
+      if (!pointerStart) return;
+      pointerStart = null;
+      startPosition = null;
+      button.classList.remove('is-dragging');
+      if (didMove) {
+        suppressNextClick = true;
+        saveIconPositions();
+        window.setTimeout(() => { suppressNextClick = false; }, 0);
+      }
+    };
+
+    button.addEventListener('pointerup', finishDrag);
+    button.addEventListener('pointercancel', finishDrag);
+    button.addEventListener('click', event => {
+      if (!suppressNextClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressNextClick = false;
+    });
+    button.addEventListener('keydown', event => {
+      if (!event.altKey || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const offsets = {
+        ArrowUp: [0, -18],
+        ArrowDown: [0, 18],
+        ArrowLeft: [-18, 0],
+        ArrowRight: [18, 0]
+      };
+      const [x, y] = offsets[event.key];
+      const position = clampIconPosition(button, {
+        x: (parseFloat(button.style.left) || 0) + x,
+        y: (parseFloat(button.style.top) || 0) + y
+      });
+      button.style.left = `${position.x}px`;
+      button.style.top = `${position.y}px`;
+      saveIconPositions();
+    });
+  });
+
   const clock = document.getElementById('system-clock');
   const updateClock = () => {
     const now = new Date();
@@ -291,34 +358,6 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   updateClock();
   setInterval(updateClock, 30_000);
-
-  const widgetTime = document.getElementById('desktop-widget-time');
-  const widgetDate = document.getElementById('desktop-widget-date');
-  const updateDesktopClock = () => {
-    const now = new Date();
-    if (widgetTime) widgetTime.textContent = new Intl.DateTimeFormat('en-IN', {
-      hour: 'numeric', minute: '2-digit'
-    }).format(now);
-    if (widgetDate) widgetDate.textContent = new Intl.DateTimeFormat('en-IN', {
-      weekday: 'long', month: 'long', day: 'numeric'
-    }).format(now);
-  };
-  updateDesktopClock();
-  setInterval(updateDesktopClock, 30_000);
-
-  const notePreview = document.getElementById('desktop-note-preview');
-  const updateNotePreview = () => {
-    if (!notePreview) return;
-    try {
-      const note = getSavedNote().trim();
-      notePreview.textContent = note ? note.slice(0, 100) : 'Nothing saved yet.';
-    } catch (error) {
-      notePreview.textContent = 'Notes are unavailable in this browser.';
-      console.error('Unable to read desktop note:', error);
-    }
-  };
-  updateNotePreview();
-  window.addEventListener('desktop-note-updated', updateNotePreview);
 
   // Helper to open app by string key
   function openAppByName(name, updateRoute = true, replaceExperience = false, projectId = '') {
@@ -340,6 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const route = `#${routeForApp[key]}`;
         if (window.location.hash !== route) window.history.pushState(null, '', route);
       }
+      syncPageNavigation();
       const cfg = appsRegistry[key];
       const existingWindow = wm.windows.get(key);
       if (key === 'projects' && projectId && existingWindow) {
@@ -359,11 +399,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.openAppByName = openAppByName;
 
+  function syncPageNavigation() {
+    const currentRoute = window.location.hash.slice(1).split('/')[0].toLowerCase() || 'home';
+    document.querySelectorAll('[data-portfolio-nav]').forEach(button => {
+      if (button.dataset.portfolioNav === currentRoute) {
+        button.setAttribute('aria-current', 'page');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+
   function returnHome(updateRoute = true) {
     Object.keys(routeForApp).forEach(app => wm.closeWindow(app));
     if (updateRoute && window.location.hash !== '#home') {
       window.history.pushState(null, '', '#home');
     }
+    syncPageNavigation();
   }
 
   function openRouteFromHash() {
@@ -422,10 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bind Top Bar Items
   document.getElementById('top-control-center-btn')?.addEventListener('click', returnHome);
   document.getElementById('top-spotlight-trigger')?.addEventListener('click', () => controlCenter.open());
-  document.getElementById('top-open-terminal')?.addEventListener('click', () => openAppByName('terminal'));
   document.getElementById('top-open-projects')?.addEventListener('click', () => openAppByName('projects', true, true));
   document.getElementById('top-open-resume')?.addEventListener('click', () => openAppByName('resume', true, true));
-  document.getElementById('top-open-settings')?.addEventListener('click', () => openAppByName('settings'));
   document.getElementById('top-recruit-btn')?.addEventListener('click', () => openAppByName('contact', true, true));
 
   // Global Keyboard Shortcut: Cmd+K / Ctrl+K for Spotlight

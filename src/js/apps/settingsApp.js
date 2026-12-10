@@ -8,7 +8,7 @@ const WALLPAPERS = [
   { id: 'ocean', label: 'Ocean', preview: 'radial-gradient(at 75% 25%, #6f9da7, #14252d 68%)' }
 ];
 
-export function createSettingsAppContent(scenePreferences) {
+export function createSettingsAppContent(scenePreferences, resetDesktopLayout) {
   const container = document.createElement('div');
   container.className = 'settings-app';
   container.innerHTML = `
@@ -40,14 +40,22 @@ export function createSettingsAppContent(scenePreferences) {
     document.body.dataset.reducedMotion = String(preferences.reducedMotion);
     applyWallpaper(document.getElementById('os-desktop'), preferences);
   } catch (error) {
-    preferences = { wallpaper: 'default', customWallpaper: '', reducedMotion: false, soundEnabled: true };
+    preferences = {
+      wallpaper: 'default',
+      customWallpaper: '',
+      showDesktopIcons: true,
+      reducedMotion: false,
+      soundEnabled: true
+    };
     status.textContent = `Could not load saved settings: ${error.message}`;
   }
 
   function persist(message = 'Settings saved on this device.') {
     try {
       savePreferences(preferences);
-      applyWallpaper(document.getElementById('os-desktop'), preferences);
+      const desktop = document.getElementById('os-desktop');
+      applyWallpaper(desktop, preferences);
+      desktop.dataset.showDesktopIcons = String(preferences.showDesktopIcons);
       status.textContent = message;
     } catch (error) {
       status.textContent = `Could not save settings: ${error.message}`;
@@ -62,9 +70,9 @@ export function createSettingsAppContent(scenePreferences) {
     });
     panel.setAttribute('aria-labelledby', `settings-tab-${tab}`);
 
-    if (tab === 'appearance' || tab === 'desktop') {
+    if (tab === 'appearance') {
       content.innerHTML = `
-        <header class="settings-page-heading"><span>PERSONALIZATION</span><h2>${tab === 'desktop' ? 'Desktop' : 'Appearance'}</h2><p>Choose how your desktop looks. Preferences stay in this browser.</p></header>
+        <header class="settings-page-heading"><span>PERSONALIZATION</span><h2>Appearance</h2><p>Choose how your desktop looks. Preferences stay in this browser.</p></header>
         <section class="settings-group">
           <h3>Wallpaper</h3>
           <div class="wallpaper-options">
@@ -133,6 +141,36 @@ export function createSettingsAppContent(scenePreferences) {
         document.body.dataset.motionPreference = preferences.reducedMotion ? 'reduced' : 'standard';
         document.body.dataset.reducedMotion = String(preferences.reducedMotion);
         persist();
+      });
+      return;
+    }
+
+    if (tab === 'desktop') {
+      content.innerHTML = `
+        <header class="settings-page-heading"><span>DESKTOP</span><h2>Shortcuts & layout</h2><p>Keep the workspace tidy and arrange shortcuts the way you like.</p></header>
+        <section class="settings-group settings-toggle-group">
+          <h3>Desktop shortcuts</h3>
+          <label class="settings-switch-row"><span><strong>Show desktop icons</strong><small>Hide shortcuts from the workspace without removing them from the dock</small></span><input type="checkbox" data-setting="showDesktopIcons" ${preferences.showDesktopIcons ? 'checked' : ''} /></label>
+        </section>
+        <section class="settings-group">
+          <h3>Icon arrangement</h3>
+          <p class="settings-help">Drag shortcuts to move them, or focus one and use Alt + arrow keys for precise placement.</p>
+          <button type="button" class="settings-secondary" data-reset-icon-layout>Restore default icon positions</button>
+        </section>
+      `;
+
+      content.querySelector('[data-setting="showDesktopIcons"]').addEventListener('change', event => {
+        preferences.showDesktopIcons = event.target.checked;
+        persist(`Desktop shortcuts ${preferences.showDesktopIcons ? 'shown' : 'hidden'}.`);
+      });
+
+      content.querySelector('[data-reset-icon-layout]').addEventListener('click', () => {
+        try {
+          resetDesktopLayout();
+          status.textContent = 'Desktop icon positions restored.';
+        } catch (error) {
+          status.textContent = `Could not restore icon positions: ${error.message}`;
+        }
       });
       return;
     }

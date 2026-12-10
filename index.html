@@ -42,100 +42,64 @@
     <!-- Three.js 3D Background Canvas Container -->
     <div id="three-canvas-container"></div>
 
-    <!-- Ambient Grid Overlay -->
-    <div class="desktop-grid-overlay"></div>
-
     <!-- Top System Bar -->
     <header class="os-top-bar">
       <div class="top-bar-left">
-        <button class="top-brand" id="top-control-center-btn" type="button" title="Open portfolio search and settings">
+        <button class="top-brand" id="top-control-center-btn" type="button" data-portfolio-nav="home" title="Return to desktop">
           <span class="top-brand-icon">AS</span>
           <span class="top-brand-text">Aditya Shinde</span>
         </button>
-        <button class="top-menu-item" id="top-open-terminal" type="button">Terminal</button>
-        <button class="top-menu-item" id="top-open-projects" type="button">Work</button>
-        <button class="top-menu-item" id="top-open-resume" type="button">Resume</button>
-        <button class="top-menu-item" id="top-open-settings" type="button">Settings</button>
+        <nav class="top-page-nav" aria-label="Portfolio pages">
+          <button class="top-menu-item" id="top-open-projects" type="button" data-portfolio-nav="work">Work</button>
+          <button class="top-menu-item" id="top-open-resume" type="button" data-portfolio-nav="resume">Resume</button>
+          <button class="top-menu-item" id="top-recruit-btn" type="button" data-portfolio-nav="contact">Contact</button>
+        </nav>
       </div>
 
       <div class="top-bar-right">
         <button class="top-btn-chip" id="top-spotlight-trigger">Search</button>
-        <button class="top-btn-chip top-btn-glow" id="top-recruit-btn">Contact</button>
         <time class="top-sys-clock" id="system-clock" aria-label="Current date and time"></time>
       </div>
     </header>
 
     <nav class="desktop-icons-container" id="desktop-app-shortcuts" aria-label="Desktop applications"></nav>
 
-    <aside class="desktop-widgets" aria-label="Desktop widgets">
-      <button class="desktop-widget desktop-calendar-widget" type="button" data-launch-app="calendar">
-        <span class="desktop-widget-label">TODAY</span>
-        <strong id="desktop-widget-time">--:--</strong>
-        <span id="desktop-widget-date">Loading date…</span>
-        <small>Open Calendar <span aria-hidden="true">↗</span></small>
-      </button>
-      <button class="desktop-widget desktop-notes-widget" type="button" data-launch-app="notes">
-        <span class="desktop-widget-label">QUICK NOTE</span>
-        <span class="desktop-note-preview" id="desktop-note-preview">Nothing saved yet.</span>
-        <small>Open Notes <span aria-hidden="true">↗</span></small>
-      </button>
-    </aside>
-
     <main class="home-stage" aria-labelledby="home-headline" id="home-stage">
-      <!-- Ambient scanline decoration -->
-      <div class="home-scanlines" aria-hidden="true"></div>
-
-      <!-- Main identity block -->
       <div class="home-identity">
         <div class="home-id-left">
-          <p class="home-eyebrow-tag">
-            <span class="home-status-dot" aria-hidden="true"></span>
-            SOFTWARE ENGINEER · INDIA
-          </p>
+          <p class="home-eyebrow-tag">SOFTWARE ENGINEER · INDIA</p>
           <h1 id="home-headline" class="home-headline">
-            Aditya<br /><em>Shinde</em>
+            Aditya <span>Shinde</span>
           </h1>
-          <p class="home-role">Backend / Full-Stack Engineer</p>
+          <p class="home-role">Backend &amp; Full-Stack Engineer</p>
           <p class="home-tagline">
-            I build dependable software, real-time data systems, and thoughtful digital experiences.
+            I build backend applications, APIs, and data systems with an emphasis on reliability and clear engineering.
           </p>
           <div class="home-cta-row">
             <button class="home-cta-primary" type="button" data-launch-app="projects">
-              View Work <span aria-hidden="true">↗</span>
+              Selected work <span aria-hidden="true">↗</span>
             </button>
             <button class="home-cta-ghost" type="button" data-launch-app="contact">
-              Get in touch
+              Contact
             </button>
           </div>
-          <div class="home-meta-chips">
-            <span>PHP</span><span>Laravel</span><span>Rust</span><span>React</span><span>PostgreSQL</span>
-          </div>
+          <p class="home-techline"><span>CORE STACK</span>PHP · Laravel · Rust · React · PostgreSQL</p>
         </div>
 
         <div class="home-id-right">
-          <!-- Stat cards -->
-          <div class="home-stat-grid">
-            <div class="home-stat-card">
-              <span class="home-stat-num">3+</span>
-              <span class="home-stat-label">Companies</span>
+          <section class="home-feature" aria-labelledby="home-feature-title">
+            <div class="home-feature-topline">
+              <span>FEATURED PROJECT</span>
+              <span>01 / 05</span>
             </div>
-            <div class="home-stat-card">
-              <span class="home-stat-num">10+</span>
-              <span class="home-stat-label">Technologies</span>
-            </div>
-            <div class="home-stat-card home-stat-wide" role="button" tabindex="0" data-launch-app="projects" style="cursor:pointer">
-              <div class="home-feat-inner">
-                <span class="home-feat-tag">FEATURED PROJECT</span>
-                <strong class="home-feat-title">OMS / HR Management</strong>
-                <p class="home-feat-desc">Multi-module HR platform — Employee, Attendance, Leave, Payroll</p>
-                <span class="home-feat-link">Explore ↗</span>
-              </div>
-            </div>
-            <div class="home-stat-card">
-              <span class="home-stat-num">8.0</span>
-              <span class="home-stat-label">CGPA / 10</span>
-            </div>
-          </div>
+            <p class="home-feature-kicker">RELATIONAL DATABASE ENGINE</p>
+            <h2 id="home-feature-title">THESAGRA</h2>
+            <p class="home-feature-description">A database engine written in Python, with a custom SQL parser, page-based storage, transactions, and write-ahead logging for crash recovery.</p>
+            <p class="home-feature-tech">Python <span>·</span> SQL <span>·</span> TCP <span>·</span> WAL</p>
+            <button class="home-feature-link" type="button" data-launch-app="projects" data-project-target="thesagra">
+              View case study <span aria-hidden="true">↗</span>
+            </button>
+          </section>
         </div>
       </div>
     </main>
