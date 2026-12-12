@@ -23,16 +23,19 @@ export class TerminalEngine {
 
   initDOM() {
     this.container.innerHTML = `
+      <header class="cmd-tab-strip">
+        <div class="cmd-tab"><span class="cmd-tab-icon" aria-hidden="true">C:\\</span><span>Shell</span><small>PORTFOLIO</small></div>
+        <span class="cmd-window-caption">Portfolio workspace · command line</span>
+      </header>
       <div class="terminal-body" id="term-body">
-        <header class="terminal-welcome">
-          <span class="terminal-kicker">ADITYA SHINDE / PORTFOLIO CONSOLE</span>
-          <p>A command-line index to the projects, experience, and resume on this site.</p>
-          <p class="terminal-hint">Type <kbd>help</kbd> to see commands, or <kbd>open work</kbd> to browse selected work.</p>
-        </header>
+        <div class="cmd-startup">
+          <div>Portfolio Shell [Version 1.0.0]</div>
+          <div>Portfolio workspace · type "help" to explore commands.</div>
+        </div>
         <div id="term-output" aria-live="polite"></div>
         <div class="term-input-line">
-          <label class="term-prompt" for="term-input"><span aria-hidden="true">$</span><span>aditya</span></label>
-          <input type="text" class="term-input" id="term-input" autocomplete="off" spellcheck="false" aria-label="Enter a portfolio command" placeholder="Type a command…" autofocus />
+          <label class="term-prompt" for="term-input">C:\\Users\\Aditya&gt;</label>
+          <input type="text" class="term-input" id="term-input" autocomplete="off" spellcheck="false" aria-label="Enter a Shell command" placeholder="" autofocus />
         </div>
       </div>
     `;
@@ -89,6 +92,8 @@ export class TerminalEngine {
   registerCommands() {
     this.commands = {
       help: () => this.cmdHelp(),
+      'get-help': () => this.cmdHelp(),
+      '/?': () => this.cmdHelp(),
       about: () => this.cmdAbout(),
       bio: () => this.cmdAbout(),
       skills: () => this.cmdSkills(),
@@ -97,13 +102,25 @@ export class TerminalEngine {
       projects: () => this.cmdProjects(),
       open: args => this.cmdOpen(args),
       ls: () => this.cmdList(),
+      dir: () => this.cmdList(),
+      gci: () => this.cmdList(),
+      'get-childitem': () => this.cmdList(),
       cat: args => this.cmdRead(args),
+      type: args => this.cmdRead(args),
+      'get-content': args => this.cmdRead(args),
       contact: () => this.cmdContact(),
       hire: () => this.cmdContact(),
       clear: () => this.cmdClear(),
+      cls: () => this.cmdClear(),
       whoami: () => this.printLine(`${escapeHTML(resumeData.personal.name)} — ${escapeHTML(resumeData.personal.title)}`),
       date: () => this.printLine(escapeHTML(new Date().toLocaleString())),
-      echo: args => this.printLine(escapeHTML(args.join(' ')))
+      'get-date': () => this.printLine(escapeHTML(new Date().toLocaleString())),
+      ver: () => this.printLine('Portfolio Shell 1.0.0'),
+      pwd: () => this.cmdLocation(),
+      cd: () => this.cmdLocation(),
+      'get-location': () => this.cmdLocation(),
+      echo: args => this.printLine(escapeHTML(args.join(' '))),
+      'write-output': args => this.printLine(escapeHTML(args.join(' ')))
     };
   }
 
@@ -121,7 +138,7 @@ export class TerminalEngine {
   printPromptLine(commandText) {
     const line = document.createElement('div');
     line.className = 'term-command-line';
-    line.innerHTML = `<span class="term-command-prompt">$ aditya</span><span>${escapeHTML(commandText)}</span>`;
+    line.innerHTML = `<span class="term-command-prompt">C:\\Users\\Aditya&gt;</span><span>${escapeHTML(commandText)}</span>`;
     this.output.appendChild(line);
     this.scrollToBottom();
   }
@@ -145,11 +162,13 @@ export class TerminalEngine {
       ['projects', 'View projects listed on the resume'],
       ['skills', 'List the resume skills by category'],
       ['open [section]', 'Open work, resume, skills, contact, or terminal'],
-      ['ls', 'List the available portfolio sections'],
-      ['cat [section]', 'Read about, skills, projects, experience, or resume PDF'],
+      ['dir', 'List portfolio workspace files and folders'],
+      ['cd', 'Show the current portfolio workspace path'],
+      ['type [section]', 'Read about, skills, projects, experience, or resume PDF'],
+      ['ver', 'Show the simulated command environment version'],
       ['contact', 'Show direct contact details'],
       ['date', 'Show the current local date and time'],
-      ['clear', 'Clear the console']
+      ['cls', 'Clear the console']
     ];
     this.printLine(`<section class="term-card"><h2>COMMANDS</h2><dl>${commands.map(([command, description]) => `<div><dt>${escapeHTML(command)}</dt><dd>${escapeHTML(description)}</dd></div>`).join('')}</dl></section>`);
   }
@@ -192,7 +211,17 @@ export class TerminalEngine {
   }
 
   cmdList() {
-    this.printLine(`<section class="term-card"><h2>AVAILABLE PORTFOLIO SECTIONS</h2><ul class="term-section-list">${portfolioSections.map(section => `<li>${escapeHTML(section)}</li>`).join('')}</ul><p class="term-muted">Use <code>open [section]</code> to navigate.</p></section>`);
+    const directories = ['Desktop', 'Documents', 'Downloads', 'Projects'];
+    const files = ['Aditya Shinde Resume.pdf', 'Contact Card.vcf'];
+    this.printLine(`Directory: C:\\Users\\Aditya`);
+    this.printLine(`${directories.map(name => `d-----  ${name}`).join('<br>')}<br>${files.map(name => `-a----  ${name}`).join('<br>')}`);
+    this.printLine('Use <span class="term-command">open [section]</span> to launch portfolio pages.', 'term-muted');
+  }
+
+  cmdLocation() {
+    this.printLine('Path');
+    this.printLine('----');
+    this.printLine('C:\\Users\\Aditya');
   }
 
   cmdRead(args) {

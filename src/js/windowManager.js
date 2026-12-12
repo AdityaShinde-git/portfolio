@@ -1,5 +1,12 @@
 import { sound } from './soundEngine.js';
 
+const WINDOW_CLOSE_DURATION = 260;
+
+function prefersReducedMotion() {
+  return document.body.dataset.reducedMotion === 'true'
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export class WindowManager {
   constructor(desktopElement, dockElement) {
     this.desktop = desktopElement;
@@ -37,7 +44,7 @@ export class WindowManager {
     const viewportHeight = window.innerHeight;
     
     let calcWidth = Math.min(width, viewportWidth - 32);
-    let calcHeight = Math.min(height, viewportHeight - 100);
+    let calcHeight = Math.min(height, viewportHeight - 120);
 
     let left;
     let top;
@@ -71,7 +78,7 @@ export class WindowManager {
           <button class="window-action-btn" type="button" aria-label="Minimize window" title="Minimize to Dock" data-action="minimize">
             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M5 12h14"></path></svg>
           </button>
-          <button class="window-action-btn" type="button" aria-label="Maximize window" title="Maximize / Restore" data-action="maximize">
+          <button class="window-action-btn" type="button" aria-label="Maximize window" aria-pressed="false" title="Maximize window" data-action="maximize">
             <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><rect x="5" y="5" width="14" height="14" rx="1"></rect></svg>
           </button>
           <button class="window-action-btn window-action-close" type="button" aria-label="Close window" title="Close Window" data-action="close">
@@ -124,14 +131,14 @@ export class WindowManager {
       if (win.isMaximized || element.style.width.startsWith('calc(')) return;
 
       const width = Math.min(win.preferredWidth, window.innerWidth - 16);
-      const height = Math.min(win.preferredHeight, window.innerHeight - 80);
+      const height = Math.min(win.preferredHeight, window.innerHeight - 120);
       const isImmersive = element.classList.contains('portfolio-immersive-workspace');
       const left = isImmersive
         ? Math.max(8, Math.floor((window.innerWidth - width) / 2))
         : Math.min(Math.max(8, parseFloat(element.style.left) || 0), window.innerWidth - width - 8);
       const top = isImmersive
         ? Math.max(36, Math.floor((window.innerHeight - height) / 2 - 20))
-        : Math.min(Math.max(36, parseFloat(element.style.top) || 0), window.innerHeight - height - 44);
+        : Math.min(Math.max(40, parseFloat(element.style.top) || 0), window.innerHeight - height - 80);
 
       element.style.width = `${width}px`;
       element.style.height = `${height}px`;
@@ -195,7 +202,7 @@ export class WindowManager {
       let newTop = initialTop + deltaY;
 
       // Keep within bounds
-      newTop = Math.max(34, newTop); // below top bar
+      newTop = Math.max(40, Math.min(newTop, window.innerHeight - element.offsetHeight - 80));
       newLeft = Math.max(-element.offsetWidth + 80, Math.min(newLeft, window.innerWidth - 80));
 
       element.style.left = `${newLeft}px`;
@@ -289,10 +296,19 @@ export class WindowManager {
       win.element.style.left = '0px';
       win.element.style.top = '36px';
       win.element.style.width = '100vw';
-      win.element.style.height = 'calc(100vh - 96px)';
+      win.element.style.height = 'calc(100vh - 36px)';
       win.element.classList.add('is-maximized');
       win.isMaximized = true;
     }
+
+    const maximizeButton = win.element.querySelector('[data-action="maximize"]');
+    const actionLabel = win.isMaximized ? 'Restore window' : 'Maximize window';
+    maximizeButton.setAttribute('aria-label', actionLabel);
+    maximizeButton.setAttribute('title', actionLabel);
+    maximizeButton.setAttribute('aria-pressed', String(win.isMaximized));
+    maximizeButton.innerHTML = win.isMaximized
+      ? '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M8 5h11v11H8z"></path><path d="M5 8v11h11"></path></svg>'
+      : '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><rect x="5" y="5" width="14" height="14" rx="1"></rect></svg>';
   }
 
   minimizeWindow(id) {
@@ -353,7 +369,7 @@ export class WindowManager {
       }
       this.updateImmersiveState();
       this.updateDockState();
-    }, 200);
+    }, prefersReducedMotion() ? 0 : WINDOW_CLOSE_DURATION);
   }
 
   updateImmersiveState() {
@@ -364,7 +380,15 @@ export class WindowManager {
       && !activeWindow.element.classList.contains('is-closing')
       && activeWindow.element.classList.contains('portfolio-immersive-workspace')
     );
+    const isSkillsExperienceActive = Boolean(
+      activeWindow
+      && !activeWindow.isMinimized
+      && !activeWindow.element.classList.contains('is-closing')
+      && activeWindow.id === 'resume'
+      && activeWindow.element.querySelector('.st-lock.is-pinned')
+    );
     this.desktop.classList.toggle('immersive-experience-active', isImmersive);
+    this.desktop.classList.toggle('skills-experience-active', isSkillsExperienceActive);
   }
 
   updateDockState() {

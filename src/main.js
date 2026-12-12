@@ -3,7 +3,7 @@ import { TerminalEngine } from './js/terminalEngine.js';
 import { ControlCenter } from './js/controlCenter.js';
 import { SVG_ICONS } from './js/svgIcons.js';
 import { sound } from './js/soundEngine.js';
-import { applyWallpaper, loadPreferences } from './js/preferences.js';
+import { applyTheme, applyWallpaper, loadPreferences } from './js/preferences.js';
 
 import { createResumeAppContent } from './js/apps/resumeApp.js';
 import { createProjectsAppContent } from './js/apps/projectsApp.js';
@@ -11,9 +11,12 @@ import { createContactAppContent } from './js/apps/contactApp.js';
 import { createSettingsAppContent } from './js/apps/settingsApp.js';
 import {
   createCalculatorAppContent,
+  createBrowserAppContent,
   createCalendarAppContent,
   createFilesAppContent,
-  createNotesAppContent
+  createMediaPlayerAppContent,
+  createNotesAppContent,
+  createPhotosAppContent
 } from './js/apps/systemApps.js';
 
 // Keep the entry transition brief and truthful; the WebGL scenes load on demand.
@@ -41,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   try {
     const preferences = loadPreferences();
+    applyTheme(preferences.theme);
     sound.enabled = preferences.soundEnabled;
     document.body.dataset.motionPreference = preferences.reducedMotion ? 'reduced' : 'standard';
     document.body.dataset.reducedMotion = String(preferences.reducedMotion);
@@ -48,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     applyWallpaper(desktop, preferences);
   } catch (error) {
     console.error('Unable to apply saved desktop preferences:', error);
+    applyTheme('dark');
   }
 
   let threeBg = null;
@@ -73,10 +78,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // App Launcher Registry
   const appsRegistry = {
     terminal: {
-      title: 'Portfolio console',
+      title: 'Shell',
       iconSvg: SVG_ICONS.terminal,
-      width: 860,
-      height: 540,
+      width: 1000,
+      height: 650,
       isTerminal: true,
       createContent: () => {
         const div = document.createElement('div');
@@ -97,9 +102,30 @@ document.addEventListener('DOMContentLoaded', () => {
     files: {
       title: 'Files',
       iconSvg: SVG_ICONS.files,
-      width: 780,
-      height: 540,
+      width: 1080,
+      height: 680,
       createContent: createFilesAppContent
+    },
+    browser: {
+      title: 'Astra',
+      iconSvg: SVG_ICONS.browser,
+      width: 1060,
+      height: 700,
+      createContent: createBrowserAppContent
+    },
+    media: {
+      title: 'DLC Player',
+      iconSvg: SVG_ICONS.media,
+      width: 900,
+      height: 620,
+      createContent: createMediaPlayerAppContent
+    },
+    photos: {
+      title: 'Photos',
+      iconSvg: SVG_ICONS.photos,
+      width: 1000,
+      height: 700,
+      createContent: createPhotosAppContent
     },
     notes: {
       title: 'Notes',
@@ -111,23 +137,30 @@ document.addEventListener('DOMContentLoaded', () => {
     calendar: {
       title: 'Calendar',
       iconSvg: SVG_ICONS.calendar,
-      width: 560,
-      height: 540,
+      width: 1080,
+      height: 720,
       createContent: createCalendarAppContent
     },
     calculator: {
       title: 'Calculator',
       iconSvg: SVG_ICONS.calculator,
-      width: 340,
-      height: 500,
+      width: 390,
+      height: 610,
       createContent: createCalculatorAppContent
     },
     settings: {
       title: 'Settings',
       iconSvg: SVG_ICONS.settings,
-      width: 900,
-      height: 650,
-      createContent: () => createSettingsAppContent(scenePreferences, resetDesktopLayout)
+      width: 960,
+      height: 700,
+      createContent: () => createSettingsAppContent(scenePreferences, resetDesktopLayout, {
+        appChoices: shortcuts
+          .filter(([key]) => appsRegistry[key])
+          .map(([key, label]) => ({ key, label, iconSvg: appsRegistry[key].iconSvg })),
+        defaultPinnedApps: DEFAULT_PINNED_APP_KEYS,
+        getPinnedApps: () => [...pinnedAppKeys],
+        setPinnedApps
+      })
     },
     projects: {
       title: 'Selected projects — Aditya Shinde',
@@ -156,17 +189,127 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const shortcuts = [
     ['files', 'Files'],
+    ['browser', 'Astra'],
+    ['media', 'DLC Player'],
+    ['photos', 'Photos'],
     ['notes', 'Notes'],
     ['calendar', 'Calendar'],
     ['calculator', 'Calculator'],
     ['projects', 'Work'],
     ['resume', 'Resume'],
     ['contact', 'Contact'],
-    ['terminal', 'Terminal'],
+    ['terminal', 'Shell'],
     ['settings', 'Settings']
   ];
+  const DEFAULT_PINNED_APP_KEYS = ['projects', 'resume', 'contact', 'files', 'terminal'];
+  const LEGACY_DEFAULT_PINNED_APP_KEYS = ['files', 'browser', 'photos', 'media', 'calendar', 'settings'];
+  const PINNED_APPS_STORAGE_KEY = 'aditya-os-pinned-apps';
+  const shortcutLabels = new Map(shortcuts);
+  let pinnedAppKeys = loadPinnedApps();
   const desktopShortcuts = document.getElementById('desktop-app-shortcuts');
   const dockShortcuts = document.getElementById('dock-app-shortcuts');
+  const dockMagnificationSurface = dockShortcuts.closest('.taskbar-centered-group') || dockShortcuts;
+  let dockPointerX = null;
+  let dockMagnificationFrame = 0;
+
+  function loadPinnedApps() {
+    try {
+      const saved = localStorage.getItem(PINNED_APPS_STORAGE_KEY);
+      if (!saved) return new Set(DEFAULT_PINNED_APP_KEYS);
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return new Set(DEFAULT_PINNED_APP_KEYS);
+      const valid = [...new Set(parsed.filter(key => appsRegistry[key] && shortcutLabels.has(key)))];
+      const isLegacyDefault = valid.length === LEGACY_DEFAULT_PINNED_APP_KEYS.length
+        && LEGACY_DEFAULT_PINNED_APP_KEYS.every(key => valid.includes(key));
+      if (isLegacyDefault) {
+        try {
+          localStorage.setItem(PINNED_APPS_STORAGE_KEY, JSON.stringify(DEFAULT_PINNED_APP_KEYS));
+        } catch (error) {
+          console.error('Unable to update default pinned apps:', error);
+        }
+        return new Set(DEFAULT_PINNED_APP_KEYS);
+      }
+      return valid.length >= 5 && valid.length <= 6
+        ? new Set(valid)
+        : new Set(DEFAULT_PINNED_APP_KEYS);
+    } catch (error) {
+      console.error('Unable to load pinned apps:', error);
+      return new Set(DEFAULT_PINNED_APP_KEYS);
+    }
+  }
+
+  function createDockItem(key) {
+    const app = appsRegistry[key];
+    const label = shortcutLabels.get(key);
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'dock-item';
+    item.dataset.launchApp = key;
+    item.title = `Open ${label}`;
+    item.setAttribute('aria-label', `Open ${label}`);
+    item.innerHTML = `${app.iconSvg}<span class="dock-tooltip">${label}</span>`;
+    return item;
+  }
+
+  function applyDockMagnification(clientX) {
+    dockPointerX = clientX;
+    dockShortcuts.querySelectorAll('.dock-item').forEach(item => {
+      if (clientX === null) {
+        item.style.removeProperty('--dock-magnification');
+        return;
+      }
+
+      const bounds = item.getBoundingClientRect();
+      const distance = Math.abs(clientX - (bounds.left + bounds.width / 2));
+      const proximity = Math.exp(-0.5 * (distance / 44) ** 2);
+      item.style.setProperty('--dock-magnification', (1 + 0.65 * proximity).toFixed(3));
+    });
+  }
+
+  function scheduleDockMagnification(clientX) {
+    dockPointerX = clientX;
+    if (dockMagnificationFrame) return;
+    dockMagnificationFrame = window.requestAnimationFrame(() => {
+      dockMagnificationFrame = 0;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        || document.body.dataset.reducedMotion === 'true') {
+        applyDockMagnification(null);
+        return;
+      }
+      applyDockMagnification(dockPointerX);
+    });
+  }
+
+  function clearDockMagnification() {
+    if (dockMagnificationFrame) window.cancelAnimationFrame(dockMagnificationFrame);
+    dockMagnificationFrame = 0;
+    applyDockMagnification(null);
+  }
+
+  function syncDockItems() {
+    const runningUnpinnedApps = [...wm.windows.values()]
+      .filter(win => !win.element.classList.contains('is-closing') && !pinnedAppKeys.has(win.id))
+      .map(win => win.id);
+    dockShortcuts.replaceChildren();
+    [...pinnedAppKeys, ...runningUnpinnedApps].forEach(key => {
+      const item = createDockItem(key);
+      if (!pinnedAppKeys.has(key)) item.dataset.temporary = 'true';
+      dockShortcuts.appendChild(item);
+    });
+    if (dockPointerX !== null) applyDockMagnification(dockPointerX);
+    wm.updateDockState();
+  }
+
+  function setPinnedApps(keys) {
+    const valid = [...new Set(keys)].filter(key => appsRegistry[key] && shortcutLabels.has(key));
+    if (valid.length < 5 || valid.length > 6 || valid.length !== keys.length) {
+      throw new Error('Choose five or six available apps to pin.');
+    }
+    localStorage.setItem(PINNED_APPS_STORAGE_KEY, JSON.stringify(valid));
+    pinnedAppKeys = new Set(valid);
+    syncDockItems();
+  }
+
   shortcuts.forEach(([key, label]) => {
     const app = appsRegistry[key];
     if (!app) return;
@@ -177,15 +320,82 @@ document.addEventListener('DOMContentLoaded', () => {
     shortcut.setAttribute('aria-label', `Open ${label}`);
     shortcut.innerHTML = `<span class="icon-svg-wrap">${app.iconSvg}</span><span class="icon-label">${label}</span>`;
     desktopShortcuts.appendChild(shortcut);
+  });
+  syncDockItems();
+  dockMagnificationSurface.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || document.body.dataset.reducedMotion === 'true'
+      || !dockShortcuts.contains(event.target)) {
+      clearDockMagnification();
+      return;
+    }
+    scheduleDockMagnification(event.clientX);
+  });
+  dockMagnificationSurface.addEventListener('pointerleave', clearDockMagnification);
+  dockMagnificationSurface.addEventListener('pointercancel', clearDockMagnification);
 
-    const dockItem = document.createElement('button');
-    dockItem.type = 'button';
-    dockItem.className = 'dock-item';
-    dockItem.dataset.launchApp = key;
-    dockItem.title = `Open ${label}`;
-    dockItem.setAttribute('aria-label', `Open ${label}`);
-    dockItem.innerHTML = `${app.iconSvg}<span class="dock-tooltip">${label}</span>`;
-    dockShortcuts.appendChild(dockItem);
+  const startMenu = document.getElementById('start-menu');
+  const startMenuToggle = document.getElementById('start-menu-toggle');
+  const startMenuApps = document.getElementById('start-menu-apps');
+  const setStartMenuOpen = isOpen => {
+    startMenu.classList.toggle('is-open', isOpen);
+    startMenu.setAttribute('aria-hidden', String(!isOpen));
+    startMenuToggle.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) startSearch.focus({ preventScroll: true });
+  };
+
+  shortcuts.forEach(([key, label]) => {
+    const app = appsRegistry[key];
+    if (!app) return;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'start-menu-app';
+    item.dataset.launchApp = key;
+    item.dataset.startSearchable = label.toLowerCase();
+    item.setAttribute('aria-label', `Open ${label}`);
+    item.innerHTML = `<span class="start-menu-app-icon">${app.iconSvg}</span><span>${label}</span>`;
+    startMenuApps.appendChild(item);
+  });
+
+  startMenuToggle.addEventListener('click', () => {
+    setStartMenuOpen(!startMenu.classList.contains('is-open'));
+  });
+  document.getElementById('start-menu-view-toggle').addEventListener('click', event => {
+    const showingAllApps = startMenu.classList.toggle('show-all-apps');
+    event.currentTarget.setAttribute('aria-pressed', String(showingAllApps));
+    event.currentTarget.innerHTML = showingAllApps
+      ? 'Pinned <span aria-hidden="true">‹</span>'
+      : 'All apps <span aria-hidden="true">›</span>';
+  });
+
+  const startSearch = document.getElementById('start-menu-search');
+  startSearch.addEventListener('input', () => {
+    const query = startSearch.value.trim().toLowerCase();
+    startMenu.querySelectorAll('[data-start-searchable]').forEach(item => {
+      item.hidden = !item.dataset.startSearchable.includes(query);
+    });
+  });
+  startSearch.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const firstMatch = startMenu.querySelector('[data-start-searchable]:not([hidden])');
+    if (firstMatch) firstMatch.click();
+  });
+  document.addEventListener('click', event => {
+    if (!startMenu.contains(event.target) && !startMenuToggle.contains(event.target)) {
+      setStartMenuOpen(false);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && startMenu.classList.contains('is-open')) {
+      setStartMenuOpen(false);
+      startMenuToggle.focus();
+    }
+  });
+
+  document.getElementById('taskbar-search-trigger')?.addEventListener('click', () => {
+    setStartMenuOpen(false);
+    controlCenter.open();
   });
 
   const iconPositionKey = 'aditya-desktop-icon-positions';
@@ -210,13 +420,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const defaultIconPosition = index => {
     if (activeIconLayout === 'compact') {
-      const columns = Math.max(1, Math.floor(desktopShortcuts.clientWidth / 58));
-      return { x: (index % columns) * 58, y: Math.floor(index / columns) * 60 };
+      const columns = Math.max(1, Math.floor(desktopShortcuts.clientWidth / 76));
+      return { x: (index % columns) * 76, y: Math.floor(index / columns) * 72 };
     }
-    if (activeIconLayout === 'short') {
-      return { x: (index % 2) * 76, y: Math.floor(index / 2) * 68 };
-    }
-    return { x: 0, y: index * 66 };
+    return { x: (index % 2) * 88, y: Math.floor(index / 2) * 84 };
   };
 
   const clampIconPosition = (button, position) => ({
@@ -238,15 +445,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const arrangeDesktopIcons = (useSavedPositions = true) => {
     activeIconLayout = getIconLayout();
-    if (activeIconLayout === 'compact') {
-      const columns = Math.max(1, Math.floor(desktopShortcuts.clientWidth / 58));
-      const rows = Math.ceil(desktopIcons.length / columns);
-      desktopShortcuts.style.height = `${rows * 60}px`;
-      desktop.style.setProperty('--desktop-icon-area-height', `${rows * 60}px`);
-    } else {
-      desktopShortcuts.style.height = '';
-      desktop.style.removeProperty('--desktop-icon-area-height');
-    }
+    desktopShortcuts.style.height = '';
+    desktop.style.removeProperty('--desktop-icon-area-height');
     const layout = savedIconLayouts[activeIconLayout] || {};
     desktopIcons.forEach((button, index) => {
       const storedPosition = useSavedPositions && layout[button.dataset.launchApp];
@@ -349,7 +549,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const now = new Date();
     clock.dateTime = now.toISOString();
     clock.textContent = new Intl.DateTimeFormat('en-IN', {
-      weekday: 'short',
       month: 'short',
       day: 'numeric',
       hour: 'numeric',
@@ -394,6 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
         height: cfg.height,
         isTerminal: !!cfg.isTerminal
       });
+      syncDockItems();
     }
   }
 
@@ -430,17 +630,107 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('hashchange', openRouteFromHash);
   wm.onWindowClosed = id => {
+    syncDockItems();
     const route = routeForApp[id];
     if (route && window.location.hash === `#${route}`) {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }
   };
 
+  const osContextMenu = document.createElement('div');
+  osContextMenu.className = 'os-context-menu';
+  osContextMenu.setAttribute('role', 'menu');
+  osContextMenu.hidden = true;
+  desktop.appendChild(osContextMenu);
+  let contextMenuAppKey = '';
+
+  const hideOsContextMenu = () => {
+    osContextMenu.hidden = true;
+  };
+
+  const showOsContextMenu = (event, appKey = '') => {
+    contextMenuAppKey = appKey;
+    const app = appsRegistry[appKey];
+    const actions = app
+      ? [
+          ['open', `Open ${app.title}`],
+          ...(wm.windows.has(appKey) ? [['close', 'Close window']] : [])
+        ]
+      : [
+          ['open-files', 'Open Files'],
+          ['open-terminal', 'Open Shell'],
+          ['settings', 'Settings'],
+          ['refresh', 'Refresh desktop layout']
+        ];
+    osContextMenu.replaceChildren();
+    actions.forEach(([action, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.osContextAction = action;
+      button.setAttribute('role', 'menuitem');
+      button.textContent = label;
+      osContextMenu.appendChild(button);
+    });
+
+    const bounds = desktop.getBoundingClientRect();
+    osContextMenu.style.left = `${Math.max(4, event.clientX - bounds.left)}px`;
+    osContextMenu.style.top = `${Math.max(4, event.clientY - bounds.top)}px`;
+    osContextMenu.hidden = false;
+    osContextMenu.style.left = `${Math.min(
+      Math.max(4, event.clientX - bounds.left),
+      Math.max(4, desktop.clientWidth - osContextMenu.offsetWidth - 4)
+    )}px`;
+    osContextMenu.style.top = `${Math.min(
+      Math.max(4, event.clientY - bounds.top),
+      Math.max(4, desktop.clientHeight - osContextMenu.offsetHeight - 4)
+    )}px`;
+    osContextMenu.querySelector('button')?.focus();
+  };
+
+  desktop.addEventListener('contextmenu', event => {
+    const launcher = event.target.closest('[data-launch-app]');
+    if (launcher) {
+      const belongsToShell = launcher.closest('#desktop-app-shortcuts, #dock-app-shortcuts, #start-menu');
+      if (!belongsToShell) return;
+      event.preventDefault();
+      showOsContextMenu(event, launcher.dataset.launchApp);
+      return;
+    }
+
+    if (event.target.closest('.os-window, .os-top-bar, .os-dock-container, .start-menu, .os-context-menu')) return;
+    event.preventDefault();
+    showOsContextMenu(event);
+  });
+
+  osContextMenu.addEventListener('click', event => {
+    const action = event.target.closest('[data-os-context-action]')?.dataset.osContextAction;
+    if (!action) return;
+    const appKey = contextMenuAppKey;
+    hideOsContextMenu();
+    if (action === 'open' && appKey) openAppByName(appKey, true, false);
+    if (action === 'close' && appKey) wm.closeWindow(appKey);
+    if (action === 'open-files') openAppByName('files', false);
+    if (action === 'settings') openAppByName('settings', false);
+    if (action === 'open-terminal') openAppByName('terminal', false);
+    if (action === 'refresh') arrangeDesktopIcons();
+  });
+
+  osContextMenu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      hideOsContextMenu();
+      desktop.focus();
+    }
+  });
+  desktop.addEventListener('click', event => {
+    if (!osContextMenu.contains(event.target)) hideOsContextMenu();
+  });
+
   desktop.addEventListener('click', event => {
     const launcher = event.target.closest('[data-launch-app]');
     if (launcher) {
       const isDock = Boolean(launcher.closest('.os-dock-container'));
       const appKey = launcher.dataset.launchApp;
+      if (launcher.closest('#start-menu')) setStartMenuOpen(false);
       if (isDock && wm.windows.has(appKey)) {
         const win = wm.windows.get(appKey);
         if (win.isMinimized) {
@@ -473,7 +763,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Bind Top Bar Items
   document.getElementById('top-control-center-btn')?.addEventListener('click', returnHome);
-  document.getElementById('top-spotlight-trigger')?.addEventListener('click', () => controlCenter.open());
+  document.getElementById('top-spotlight-trigger')?.addEventListener('click', () => {
+    setStartMenuOpen(false);
+    controlCenter.open();
+  });
   document.getElementById('top-open-projects')?.addEventListener('click', () => openAppByName('projects', true, true));
   document.getElementById('top-open-resume')?.addEventListener('click', () => openAppByName('resume', true, true));
   document.getElementById('top-recruit-btn')?.addEventListener('click', () => openAppByName('contact', true, true));

@@ -9,6 +9,7 @@
   <meta name="description" content="Portfolio of Aditya Shinde, a backend and full-stack software engineer building dependable applications, APIs, and real-time data systems." />
   <meta name="keywords" content="Aditya Shinde, Software Engineer, Backend Engineer, Full-Stack Developer, PHP, Laravel, CodeIgniter 4, Rust, React, PostgreSQL, Software Engineering Portfolio" />
   <meta name="author" content="Aditya Shinde" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="/src/styles/main.css" />
@@ -58,54 +59,57 @@
 
       <div class="top-bar-right">
         <button class="top-btn-chip" id="top-spotlight-trigger">Search</button>
-        <time class="top-sys-clock" id="system-clock" aria-label="Current date and time"></time>
       </div>
     </header>
 
     <nav class="desktop-icons-container" id="desktop-app-shortcuts" aria-label="Desktop applications"></nav>
 
-    <main class="home-stage" aria-labelledby="home-headline" id="home-stage">
-      <div class="home-identity">
-        <div class="home-id-left">
-          <p class="home-eyebrow-tag">SOFTWARE ENGINEER · INDIA</p>
-          <h1 id="home-headline" class="home-headline">
-            Aditya <span>Shinde</span>
-          </h1>
-          <p class="home-role">Backend &amp; Full-Stack Engineer</p>
-          <p class="home-tagline">
-            I build backend applications, APIs, and data systems with an emphasis on reliability and clear engineering.
-          </p>
-          <div class="home-cta-row">
-            <button class="home-cta-primary" type="button" data-launch-app="projects">
-              Selected work <span aria-hidden="true">↗</span>
-            </button>
-            <button class="home-cta-ghost" type="button" data-launch-app="contact">
-              Contact
-            </button>
-          </div>
-          <p class="home-techline"><span>CORE STACK</span>PHP · Laravel · Rust · React · PostgreSQL</p>
-        </div>
-
-        <div class="home-id-right">
-          <section class="home-feature" aria-labelledby="home-feature-title">
-            <div class="home-feature-topline">
-              <span>FEATURED PROJECT</span>
-              <span>01 / 05</span>
-            </div>
-            <p class="home-feature-kicker">RELATIONAL DATABASE ENGINE</p>
-            <h2 id="home-feature-title">THESAGRA</h2>
-            <p class="home-feature-description">A database engine written in Python, with a custom SQL parser, page-based storage, transactions, and write-ahead logging for crash recovery.</p>
-            <p class="home-feature-tech">Python <span>·</span> SQL <span>·</span> TCP <span>·</span> WAL</p>
-            <button class="home-feature-link" type="button" data-launch-app="projects" data-project-target="thesagra">
-              View case study <span aria-hidden="true">↗</span>
-            </button>
-          </section>
-        </div>
+    <section class="start-menu" id="start-menu" aria-label="Start menu" aria-hidden="true">
+      <label class="start-menu-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <input id="start-menu-search" type="search" placeholder="Search apps and portfolio" autocomplete="off">
+      </label>
+      <div class="start-menu-section-heading">
+        <h2>Pinned</h2>
+        <button id="start-menu-view-toggle" type="button" aria-pressed="false">All apps <span aria-hidden="true">›</span></button>
       </div>
-    </main>
+      <div class="start-menu-apps" id="start-menu-apps"></div>
+      <div class="start-menu-recent">
+        <div class="start-menu-section-heading"><h2>Recommended</h2><span>Recent</span></div>
+        <button class="start-recent-item" type="button" data-launch-app="resume" data-start-searchable="resume aditya shinde resume pdf">
+          <span class="start-recent-icon">PDF</span><span><strong>Aditya Shinde Resume.pdf</strong><small>Recently opened</small></span>
+        </button>
+        <button class="start-recent-item" type="button" data-launch-app="projects" data-project-target="thesagra" data-start-searchable="work projects thesagra">
+          <span class="start-recent-icon start-recent-folder">▰</span><span><strong>THESAGRA</strong><small>Project case study</small></span>
+        </button>
+      </div>
+      <div class="start-menu-footer">
+        <span class="start-user"><span class="start-user-avatar">AS</span> Aditya Shinde</span>
+        <span class="start-menu-caption">PORTFOLIO DESKTOP</span>
+      </div>
+    </section>
 
-    <nav class="os-dock-container" id="os-dock-container" aria-label="Taskbar dock">
-      <div class="dock-shortcuts" id="dock-app-shortcuts" aria-label="Pinned applications"></div>
+    <nav class="os-dock-container" id="os-dock-container" aria-label="Taskbar">
+      <div class="taskbar-centered-group">
+        <div class="taskbar-start-search">
+          <button class="taskbar-start-button" id="start-menu-toggle" type="button" aria-label="Open app launcher" aria-expanded="false" aria-controls="start-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="1.6"></circle><circle cx="12" cy="5" r="1.6"></circle><circle cx="19" cy="5" r="1.6"></circle><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle><circle cx="5" cy="19" r="1.6"></circle><circle cx="12" cy="19" r="1.6"></circle><circle cx="19" cy="19" r="1.6"></circle></svg>
+          </button>
+          <button class="taskbar-search-button" id="taskbar-search-trigger" type="button" aria-label="Search apps and pages">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            <span>Search</span>
+          </button>
+        </div>
+        <div class="dock-shortcuts" id="dock-app-shortcuts" aria-label="Pinned applications"></div>
+      </div>
+      <div class="taskbar-tray">
+        <span class="taskbar-language">ENG</span>
+        <span class="taskbar-tray-icons" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0M12 20h.01"></path></svg>
+          <svg viewBox="0 0 24 24"><path d="M2 9h3l4-4v14l-4-4H2zM13 9a5 5 0 0 1 0 6M16 6a9 9 0 0 1 0 12"></path></svg>
+        </span>
+        <time class="taskbar-clock" id="system-clock" aria-label="Current date and time"></time>
+      </div>
     </nav>
   </div>
 

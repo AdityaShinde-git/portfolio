@@ -18,7 +18,7 @@ const destinations = [
   { name: 'Calendar', app: 'calendar', desc: 'View dates in a monthly calendar' },
   { name: 'Calculator', app: 'calculator', desc: 'A simple desktop calculator' },
   { name: 'Settings', app: 'settings', desc: 'Personalize desktop, sound, and motion' },
-  { name: 'Terminal', app: 'terminal', desc: 'A small interactive developer terminal' }
+  { name: 'Command Prompt', app: 'terminal', desc: 'A simulated Windows-style command session' }
 ];
 
 export class ControlCenter {

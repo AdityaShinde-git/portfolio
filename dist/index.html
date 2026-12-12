@@ -9,10 +9,11 @@
   <meta name="description" content="Portfolio of Aditya Shinde, a backend and full-stack software engineer building dependable applications, APIs, and real-time data systems." />
   <meta name="keywords" content="Aditya Shinde, Software Engineer, Backend Engineer, Full-Stack Developer, PHP, Laravel, CodeIgniter 4, Rust, React, PostgreSQL, Software Engineering Portfolio" />
   <meta name="author" content="Aditya Shinde" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
   <!-- Stylesheet -->
-  <script type="module" crossorigin src="/assets/index-Bfq75xrn.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-DWCbC-VQ.css">
+  <script type="module" crossorigin src="/assets/index-BXrqYUGT.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-4fjRqOcB.css">
 </head>
 <body>
 
@@ -43,106 +44,73 @@
     <!-- Three.js 3D Background Canvas Container -->
     <div id="three-canvas-container"></div>
 
-    <!-- Ambient Grid Overlay -->
-    <div class="desktop-grid-overlay"></div>
-
     <!-- Top System Bar -->
     <header class="os-top-bar">
       <div class="top-bar-left">
-        <button class="top-brand" id="top-control-center-btn" type="button" title="Open portfolio search and settings">
+        <button class="top-brand" id="top-control-center-btn" type="button" data-portfolio-nav="home" title="Return to desktop">
           <span class="top-brand-icon">AS</span>
           <span class="top-brand-text">Aditya Shinde</span>
         </button>
-        <button class="top-menu-item" id="top-open-terminal" type="button">Terminal</button>
-        <button class="top-menu-item" id="top-open-projects" type="button">Work</button>
-        <button class="top-menu-item" id="top-open-resume" type="button">Resume</button>
-        <button class="top-menu-item" id="top-open-settings" type="button">Settings</button>
+        <nav class="top-page-nav" aria-label="Portfolio pages">
+          <button class="top-menu-item" id="top-open-projects" type="button" data-portfolio-nav="work">Work</button>
+          <button class="top-menu-item" id="top-open-resume" type="button" data-portfolio-nav="resume">Resume</button>
+          <button class="top-menu-item" id="top-recruit-btn" type="button" data-portfolio-nav="contact">Contact</button>
+        </nav>
       </div>
 
       <div class="top-bar-right">
         <button class="top-btn-chip" id="top-spotlight-trigger">Search</button>
-        <button class="top-btn-chip top-btn-glow" id="top-recruit-btn">Contact</button>
-        <time class="top-sys-clock" id="system-clock" aria-label="Current date and time"></time>
       </div>
     </header>
 
     <nav class="desktop-icons-container" id="desktop-app-shortcuts" aria-label="Desktop applications"></nav>
 
-    <aside class="desktop-widgets" aria-label="Desktop widgets">
-      <button class="desktop-widget desktop-calendar-widget" type="button" data-launch-app="calendar">
-        <span class="desktop-widget-label">TODAY</span>
-        <strong id="desktop-widget-time">--:--</strong>
-        <span id="desktop-widget-date">Loading date…</span>
-        <small>Open Calendar <span aria-hidden="true">↗</span></small>
-      </button>
-      <button class="desktop-widget desktop-notes-widget" type="button" data-launch-app="notes">
-        <span class="desktop-widget-label">QUICK NOTE</span>
-        <span class="desktop-note-preview" id="desktop-note-preview">Nothing saved yet.</span>
-        <small>Open Notes <span aria-hidden="true">↗</span></small>
-      </button>
-    </aside>
-
-    <main class="home-stage" aria-labelledby="home-headline" id="home-stage">
-      <!-- Ambient scanline decoration -->
-      <div class="home-scanlines" aria-hidden="true"></div>
-
-      <!-- Main identity block -->
-      <div class="home-identity">
-        <div class="home-id-left">
-          <p class="home-eyebrow-tag">
-            <span class="home-status-dot" aria-hidden="true"></span>
-            SOFTWARE ENGINEER · INDIA
-          </p>
-          <h1 id="home-headline" class="home-headline">
-            Aditya<br /><em>Shinde</em>
-          </h1>
-          <p class="home-role">Backend / Full-Stack Engineer</p>
-          <p class="home-tagline">
-            I build dependable software, real-time data systems, and thoughtful digital experiences.
-          </p>
-          <div class="home-cta-row">
-            <button class="home-cta-primary" type="button" data-launch-app="projects">
-              View Work <span aria-hidden="true">↗</span>
-            </button>
-            <button class="home-cta-ghost" type="button" data-launch-app="contact">
-              Get in touch
-            </button>
-          </div>
-          <div class="home-meta-chips">
-            <span>PHP</span><span>Laravel</span><span>Rust</span><span>React</span><span>PostgreSQL</span>
-          </div>
-        </div>
-
-        <div class="home-id-right">
-          <!-- Stat cards -->
-          <div class="home-stat-grid">
-            <div class="home-stat-card">
-              <span class="home-stat-num">3+</span>
-              <span class="home-stat-label">Companies</span>
-            </div>
-            <div class="home-stat-card">
-              <span class="home-stat-num">10+</span>
-              <span class="home-stat-label">Technologies</span>
-            </div>
-            <div class="home-stat-card home-stat-wide" role="button" tabindex="0" data-launch-app="projects" style="cursor:pointer">
-              <div class="home-feat-inner">
-                <span class="home-feat-tag">FEATURED PROJECT</span>
-                <strong class="home-feat-title">OMS / HR Management</strong>
-                <p class="home-feat-desc">Multi-module HR platform — Employee, Attendance, Leave, Payroll</p>
-                <span class="home-feat-link">Explore ↗</span>
-              </div>
-            </div>
-            <div class="home-stat-card">
-              <span class="home-stat-num">8.0</span>
-              <span class="home-stat-label">CGPA / 10</span>
-            </div>
-          </div>
-        </div>
+    <section class="start-menu" id="start-menu" aria-label="Start menu" aria-hidden="true">
+      <label class="start-menu-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <input id="start-menu-search" type="search" placeholder="Search apps and portfolio" autocomplete="off">
+      </label>
+      <div class="start-menu-section-heading">
+        <h2>Pinned</h2>
+        <button id="start-menu-view-toggle" type="button" aria-pressed="false">All apps <span aria-hidden="true">›</span></button>
       </div>
-    </main>
+      <div class="start-menu-apps" id="start-menu-apps"></div>
+      <div class="start-menu-recent">
+        <div class="start-menu-section-heading"><h2>Recommended</h2><span>Recent</span></div>
+        <button class="start-recent-item" type="button" data-launch-app="resume" data-start-searchable="resume aditya shinde resume pdf">
+          <span class="start-recent-icon">PDF</span><span><strong>Aditya Shinde Resume.pdf</strong><small>Recently opened</small></span>
+        </button>
+        <button class="start-recent-item" type="button" data-launch-app="projects" data-project-target="thesagra" data-start-searchable="work projects thesagra">
+          <span class="start-recent-icon start-recent-folder">▰</span><span><strong>THESAGRA</strong><small>Project case study</small></span>
+        </button>
+      </div>
+      <div class="start-menu-footer">
+        <span class="start-user"><span class="start-user-avatar">AS</span> Aditya Shinde</span>
+        <span class="start-menu-caption">PORTFOLIO DESKTOP</span>
+      </div>
+    </section>
 
-    <nav class="os-dock-container" id="os-dock-container" aria-label="Taskbar dock">
-      <div class="dock-shortcuts" id="dock-app-shortcuts" aria-label="Pinned applications"></div>
+    <nav class="os-dock-container" id="os-dock-container" aria-label="Taskbar">
+      <div class="taskbar-centered-group">
+        <div class="taskbar-start-search">
+          <button class="taskbar-start-button" id="start-menu-toggle" type="button" aria-label="Open app launcher" aria-expanded="false" aria-controls="start-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="1.6"></circle><circle cx="12" cy="5" r="1.6"></circle><circle cx="19" cy="5" r="1.6"></circle><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle><circle cx="5" cy="19" r="1.6"></circle><circle cx="12" cy="19" r="1.6"></circle><circle cx="19" cy="19" r="1.6"></circle></svg>
+          </button>
+          <button class="taskbar-search-button" id="taskbar-search-trigger" type="button" aria-label="Search apps and pages">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            <span>Search</span>
+          </button>
+        </div>
+        <div class="dock-shortcuts" id="dock-app-shortcuts" aria-label="Pinned applications"></div>
+      </div>
+      <div class="taskbar-tray">
+        <span class="taskbar-language">ENG</span>
+        <span class="taskbar-tray-icons" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0M12 20h.01"></path></svg>
+          <svg viewBox="0 0 24 24"><path d="M2 9h3l4-4v14l-4-4H2zM13 9a5 5 0 0 1 0 6M16 6a9 9 0 0 1 0 12"></path></svg>
+        </span>
+        <time class="taskbar-clock" id="system-clock" aria-label="Current date and time"></time>
+      </div>
     </nav>
   </div>
 
