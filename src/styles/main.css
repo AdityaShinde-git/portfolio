@@ -18491,7 +18491,7 @@ canvas[hidden],
 
 #os-desktop,
 #os-desktop * {
-  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 3), auto;
+  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 2), auto;
   -webkit-user-select: text;
   user-select: text;
 }
@@ -18500,7 +18500,7 @@ canvas[hidden],
 #os-desktop a,
 #os-desktop [role="button"],
 #os-desktop summary {
-  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 3), pointer;
+  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 2), pointer;
 }
 
 #os-desktop input:not([type="button"]):not([type="submit"]),
@@ -18511,13 +18511,13 @@ canvas[hidden],
 }
 
 #os-desktop .desktop-icon-item {
-  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 3), grab;
+  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 2), grab;
   user-select: none;
   -webkit-user-select: none;
 }
 
 #os-desktop .desktop-icon-item.is-dragging {
-  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 3), grabbing;
+  cursor: var(--os-arrow-cursor, url("/cursor.svg") 2 2), grabbing;
 }
 
 #os-desktop .window-resize-handle {
@@ -19486,6 +19486,53 @@ html[data-theme="light"] {
 .explorer-context-menu button:focus-visible {
   outline: 0;
   background: #e8eff7;
+}
+
+.os-context-menu {
+  position: absolute;
+  z-index: 20000;
+  display: grid;
+  min-width: 196px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(31, 35, 41, 0.98);
+  color: #e7edf4;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.os-context-menu[hidden] { display: none; }
+
+.os-context-menu button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.73rem;
+  text-align: left;
+}
+
+.os-context-menu button:hover,
+.os-context-menu button:focus-visible {
+  outline: 0;
+  background: rgba(143, 171, 198, 0.2);
+}
+
+html[data-theme="light"] .os-context-menu {
+  border-color: #cbd3dc;
+  background: rgba(250, 252, 255, 0.98);
+  color: #293746;
+  box-shadow: 0 12px 32px rgba(31, 44, 58, 0.22);
+}
+
+html[data-theme="light"] .os-context-menu button:hover,
+html[data-theme="light"] .os-context-menu button:focus-visible {
+  background: #e6edf5;
 }
 
 .explorer-dialog-backdrop {

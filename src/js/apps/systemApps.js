@@ -594,9 +594,9 @@ export function createFilesAppContent() {
   });
 
   container.addEventListener('contextmenu', event => {
-    event.stopPropagation();
     const row = event.target.closest('[data-item-index]');
     if (!row && !event.target.closest('.explorer-list-panel')) return;
+    event.stopPropagation();
     event.preventDefault();
     if (row) {
       selectedIndex = Number(row.dataset.itemIndex);

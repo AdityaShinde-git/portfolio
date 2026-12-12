@@ -643,25 +643,67 @@ document.addEventListener('DOMContentLoaded', () => {
   osContextMenu.hidden = true;
   desktop.appendChild(osContextMenu);
   let contextMenuAppKey = '';
+  let contextMenuWindowId = '';
+  let contextMenuTarget = null;
 
   const hideOsContextMenu = () => {
     osContextMenu.hidden = true;
+    contextMenuAppKey = '';
+    contextMenuWindowId = '';
+    contextMenuTarget = null;
   };
 
-  const showOsContextMenu = (event, appKey = '') => {
+  const showOsContextMenu = (event, appKey = '', windowObject = null) => {
     contextMenuAppKey = appKey;
+    contextMenuWindowId = windowObject?.id || '';
+    contextMenuTarget = windowObject ? event.target : null;
     const app = appsRegistry[appKey];
-    const actions = app
-      ? [
-          ['open', `Open ${app.title}`],
-          ...(wm.windows.has(appKey) ? [['close', 'Close window']] : [])
-        ]
-      : [
-          ['open-files', 'Open Files'],
-          ['open-terminal', 'Open Shell'],
-          ['settings', 'Settings'],
-          ['refresh', 'Refresh desktop layout']
-        ];
+    let actions;
+    if (windowObject) {
+      const skillTree = windowObject.element.querySelector('.st');
+      const targetInSkillTree = Boolean(skillTree?.contains(contextMenuTarget));
+      const skillNode = contextMenuTarget?.closest('.st-node');
+      const skillBranch = contextMenuTarget?.closest('.st-ring path');
+      actions = [];
+
+      if (targetInSkillTree && skillNode) {
+        const skillName = skillNode.getAttribute('aria-label')?.split(',')[0] || 'skill';
+        actions.push(['focus-skill', `Focus ${skillName}`]);
+      }
+      if (targetInSkillTree && skillTree) {
+        if (skillTree.classList.contains('is-focused')) {
+          actions.push(['all-branches', 'Show all branches']);
+        } else if (!skillNode) {
+          const branchName = skillBranch?.querySelector('title')?.textContent
+            || skillTree.querySelector('.st-title h3')?.textContent
+            || 'current';
+          actions.push(['focus-branch', `Focus ${branchName} branch`]);
+        }
+      }
+      if (windowObject.id === 'resume' && !targetInSkillTree) actions.push(['profile-top', 'Back to profile top']);
+      if (windowObject.id === 'projects') actions.push(['return-home', 'Return to desktop']);
+      actions.push(
+        ['minimize-window', 'Minimize window'],
+        ['maximize-window', windowObject.isMaximized ? 'Restore window' : 'Maximize window'],
+        ['close-window', 'Close window']
+      );
+      osContextMenu.setAttribute('aria-label', `${windowObject.title} actions`);
+    } else if (app) {
+      actions = [
+        ['open', `Open ${app.title}`],
+        ...(wm.windows.has(appKey) ? [['close', 'Close window']] : [])
+      ];
+      osContextMenu.setAttribute('aria-label', `${app.title} actions`);
+    } else {
+      actions = [
+        ['open-files', 'Open Files'],
+        ['open-terminal', 'Open Shell'],
+        ['settings', 'Settings'],
+        ['refresh', 'Refresh desktop layout']
+      ];
+      osContextMenu.setAttribute('aria-label', 'Desktop actions');
+    }
+
     osContextMenu.replaceChildren();
     actions.forEach(([action, label]) => {
       const button = document.createElement('button');
@@ -688,6 +730,19 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   desktop.addEventListener('contextmenu', event => {
+    if (event.target.closest('.os-context-menu, .explorer-context-menu, .chrome-context-menu')) {
+      event.preventDefault();
+      return;
+    }
+    hideOsContextMenu();
+    desktop.querySelectorAll('.explorer-context-menu, .chrome-context-menu').forEach(menu => {
+      menu.hidden = true;
+    });
+  }, true);
+
+  desktop.addEventListener('contextmenu', event => {
+    if (event.defaultPrevented) return;
+
     const launcher = event.target.closest('[data-launch-app]');
     if (launcher) {
       const belongsToShell = launcher.closest('#desktop-app-shortcuts, #dock-app-shortcuts, #start-menu');
@@ -697,7 +752,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if (event.target.closest('.os-window, .os-top-bar, .os-dock-container, .start-menu, .os-context-menu')) return;
+    const windowElement = event.target.closest('.os-window');
+    if (windowElement) {
+      const windowObject = [...wm.windows.values()].find(candidate => candidate.element === windowElement);
+      if (!windowObject) return;
+      event.preventDefault();
+      showOsContextMenu(event, '', windowObject);
+      return;
+    }
+
     event.preventDefault();
     showOsContextMenu(event);
   });
@@ -706,6 +769,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const action = event.target.closest('[data-os-context-action]')?.dataset.osContextAction;
     if (!action) return;
     const appKey = contextMenuAppKey;
+    const windowId = contextMenuWindowId;
+    const target = contextMenuTarget;
     hideOsContextMenu();
     if (action === 'open' && appKey) openAppByName(appKey, true, false);
     if (action === 'close' && appKey) wm.closeWindow(appKey);
@@ -713,6 +778,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (action === 'settings') openAppByName('settings', false);
     if (action === 'open-terminal') openAppByName('terminal', false);
     if (action === 'refresh') arrangeDesktopIcons();
+    if (action === 'minimize-window' && windowId) wm.minimizeWindow(windowId);
+    if (action === 'maximize-window' && windowId) wm.toggleMaximize(windowId);
+    if (action === 'close-window' && windowId) wm.closeWindow(windowId);
+    if (action === 'return-home') returnHome();
+    if (action === 'profile-top' && windowId) {
+      wm.windows.get(windowId)?.element.querySelector('.career-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    if (action === 'focus-skill') target?.closest('.st-node')?.click();
+    if (action === 'focus-branch') {
+      const branchTarget = target?.closest('.st-node, .st-ring path');
+      const tree = wm.windows.get(windowId)?.element.querySelector('.st');
+      if (branchTarget) branchTarget.click();
+      else tree?.querySelector('.st-view')?.click();
+    }
+    if (action === 'all-branches') {
+      wm.windows.get(windowId)?.element.querySelector('.st-view')?.click();
+    }
   });
 
   osContextMenu.addEventListener('keydown', event => {
