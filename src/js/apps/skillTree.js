@@ -91,7 +91,7 @@ function cityPath() {
   return d;
 }
 
-export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }) {
+export function createSkillTree({ groups, getLabel, getEvidence, onViewProject, onContinue }) {
   const sector = 360 / groups.length;
   const baseAngle = index => -90 + index * sector;
   const branches = groups.map(group => layoutBranch(group.skills.length));
@@ -102,6 +102,7 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
   const element = document.createElement('section');
   element.className = 'st';
   element.setAttribute('aria-labelledby', 'st-title');
+  element.tabIndex = -1; // lets the lock hand keyboard focus to the section
   element.innerHTML = `
     <div class="st-intro">
       <span class="st-eyebrow">03 / SKILL TREE</span>
@@ -109,6 +110,10 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
     </div>
     <div class="st-frame">
       <svg class="st-city" viewBox="0 0 1040 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${cityPath()}"/></svg>
+      <div class="st-watermark" aria-hidden="true"></div>
+      <nav class="st-rail" aria-label="Skill branches">
+        ${groups.map((group, i) => `<button type="button" data-group="${i}" aria-pressed="false" style="--c:${group.color}"><i aria-hidden="true"></i><span>${esc(group.title)}</span><small aria-hidden="true">${String(group.skills.length).padStart(2, '0')}</small></button>`).join('')}
+      </nav>
       <div class="st-topbar">
         <button type="button" class="st-step" data-step="-1"><b aria-hidden="true">‹</b><span></span></button>
         <div class="st-title">
@@ -141,6 +146,7 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
           <li><i class="is-listed"></i>In my toolkit</li>
         </ul>
         <button type="button" class="st-view"></button>
+        <button type="button" class="st-continue">Continue <span aria-hidden="true">↓</span></button>
       </div>
 
       <div class="st-detail">
@@ -152,13 +158,23 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
           <button type="button" class="st-open">View project <span aria-hidden="true">↓</span></button>
         </div>
       </div>
+      <div class="st-keys" aria-hidden="true">
+        <span><kbd>Q</kbd><kbd>E</kbd> branch</span>
+        <span><kbd>←</kbd><kbd>→</kbd> skill</span>
+        <span><kbd>Esc</kbd> overview</span>
+      </div>
+      <div class="st-leave" aria-hidden="true"><i></i><span>Keep scrolling to continue</span></div>
       <div class="st-prompts">
         <div class="st-score"><span>Evidence-backed skills</span><strong>${proven}<small>/${total}</small></strong></div>
       </div>
     </div>`;
 
   const $ = selector => element.querySelector(selector);
-  bindEdgeResponse($('.st-frame'));
+  const frameElement = $('.st-frame');
+  bindEdgeResponse(frameElement);
+  const rail = $('.st-rail');
+  const detail = $('.st-detail');
+  const watermark = $('.st-watermark');
   const stage = $('.st-stage');
   const cone = $('.st-cone');
   const ringPaths = [...element.querySelectorAll('.st-ring path')];
@@ -272,7 +288,14 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
       button.querySelector('span').textContent = next.title;
       button.setAttribute('aria-label', `Show ${next.title}`);
     });
-    element.querySelectorAll('.st-dots button').forEach((dot, g) => dot.setAttribute('aria-pressed', String(g === active)));
+    element.querySelectorAll('.st-dots button, .st-rail button').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.group) === active)));
+    const mark = group.title.split(' & ')[0];
+    if (watermark.textContent !== mark) {
+      watermark.textContent = mark;
+      watermark.classList.remove('is-swap');
+      void watermark.offsetWidth;
+      watermark.classList.add('is-swap');
+    }
     element.querySelectorAll('[data-cluster]').forEach(cluster => cluster.classList.toggle('is-active', Number(cluster.dataset.cluster) === active));
     ringPaths.forEach((path, g) => path.classList.toggle('is-active', g === active));
     nodeGroups.forEach((nodes, g) => nodes.forEach((node, i) => {
@@ -335,6 +358,7 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
     const step = event.target.closest('[data-step]');
     if (step) return select(active + Number(step.dataset.step));
     if (event.target.closest('.st-view')) return select(active, selected, !focused);
+    if (event.target.closest('.st-continue')) return onContinue?.();
     if (event.target.closest('.st-open')) onViewProject(evidence[active][selected].projectId);
   });
 
@@ -347,6 +371,26 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
     else setPeek(null);
   });
   stage.addEventListener('pointerleave', () => setPeek(null));
+  // Hovering a branch in the left list previews it, the same as hovering its arc.
+  rail.addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    const button = event.target.closest('[data-group]');
+    setPeek(button ? { g: Number(button.dataset.group), i: 0 } : null);
+  });
+  rail.addEventListener('pointerleave', () => setPeek(null));
+
+  // The backdrop city drifts against the pointer for a sense of depth.
+  let parallaxFrame = 0;
+  frameElement.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || parallaxFrame) return;
+    const { clientX, clientY } = event;
+    parallaxFrame = requestAnimationFrame(() => {
+      parallaxFrame = 0;
+      const bounds = frameElement.getBoundingClientRect();
+      frameElement.style.setProperty('--px', ((clientX - bounds.left) / bounds.width - 0.5).toFixed(3));
+      frameElement.style.setProperty('--py', ((clientY - bounds.top) / bounds.height - 0.5).toFixed(3));
+    });
+  });
 
   element.addEventListener('keydown', event => {
     const node = event.target.closest('.st-node');
@@ -357,14 +401,15 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
       if (node) nodeGroups[active][0].focus();
       return;
     }
-    if (!node) return;
+    // With no node focused (the lock hands focus to the section), the arrows still step through skills.
+    if (!node && event.target !== element) return;
     const direction = { arrowright: 1, arrowdown: 1, arrowleft: -1, arrowup: -1 }[key];
     if (direction) {
       event.preventDefault();
       const count = groups[active].skills.length;
       select(active, (selected + direction + count) % count);
       nodeGroups[active][selected].focus();
-    } else if (key === 'enter' || key === ' ') {
+    } else if (node && (key === 'enter' || key === ' ')) {
       event.preventDefault();
       select(Number(node.dataset.group), Number(node.dataset.skill), true);
     }
@@ -379,11 +424,30 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
     } else player.stop();
   }, { threshold: 0.15 }).observe(element);
 
+  // In the full-screen layout the stage fills the frame, and the tree is centred in the gap
+  // between the branch list (left) and the detail panel (right), sized to fit that gap.
+  const fitStage = () => {
+    if (compact || !locked) {
+      stage.setAttribute('viewBox', compact ? '-240 -340 480 600' : '-500 -375 1000 750');
+      return;
+    }
+    const frame = frameElement.getBoundingClientRect();
+    if (!frame.width || !frame.height) return;
+    const left = rail.getBoundingClientRect().right - frame.left;
+    const right = detail.getBoundingClientRect().left - frame.left;
+    const free = Math.max(260, right - left - 16);
+    const scale = Math.min(frame.height / 760, free / 680);
+    const centre = left + 8 + free / 2;
+    const w = frame.width / scale;
+    const h = frame.height / scale;
+    stage.setAttribute('viewBox', `${(-centre / scale).toFixed(1)} ${(-h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+  };
+
   const resize = width => {
     compact = width < 640;
     locked = element.classList.contains('is-locked');
     element.classList.toggle('is-compact', compact);
-    stage.setAttribute('viewBox', compact ? '-240 -340 480 600' : '-500 -375 1000 750');
+    fitStage();
     view = null;
     update();
     animate();
@@ -393,8 +457,12 @@ export function createSkillTree({ groups, getLabel, getEvidence, onViewProject }
   // The portfolio window can be resized, so watch the element, not the viewport.
   new ResizeObserver(([entry]) => {
     const width = entry.contentRect.width;
-    if (width && ((width < 640) !== compact || element.classList.contains('is-locked') !== locked)) resize(width);
+    if (!width) return;
+    if ((width < 640) !== compact || element.classList.contains('is-locked') !== locked) resize(width);
+    else fitStage();
   }).observe(element);
+
+  element.isZoomed = () => focused;
 
   return element;
 }

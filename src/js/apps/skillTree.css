@@ -11,7 +11,7 @@
 .st button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .st-lock { position: relative; }
-.st-lock.is-locked { height: calc(var(--st-screen-height, 100svh) * 2); }
+.st-lock.is-locked { height: var(--st-screen-height, 100svh); }
 .st.is-locked {
   position: sticky;
   top: 0;
@@ -203,8 +203,183 @@
   .st.is-locked .st-copy p { -webkit-line-clamp: 1; }
   .st.is-locked .st-copy h4 { margin-bottom: 6px; font-size: 18px; }
 }
+/* ---------- Full-screen game HUD (desktop) ----------
+   The section fills the window. The tree is the world; everything else floats over it:
+   title top-left, branch list on the left, glass detail panel on the right, buttons top-right.
+   Nothing important sits in the bottom-centre or bottom-right, where the dock and clock live. */
+.st-rail, .st-watermark, .st-continue, .st-leave, .st-keys { display: none; }
+
+.st.is-locked {
+  --panel: clamp(300px, 29cqi, 390px);
+  --hud: 20px;
+  position: relative;
+  top: auto;
+  display: block;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: #030406;
+}
+.st.is-locked:focus { outline: none; }
+.st.is-locked .st-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  contain: layout paint;
+  background: radial-gradient(ellipse at 40% 50%, #14202b 0, #070a0e 60%, #030406 100%);
+}
+.st.is-locked .st-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 40% 50%, transparent 50%, #000a 100%),
+    repeating-linear-gradient(#0000 0 3px, #00000012 3px 4px);
+}
+.st.is-locked .st-stage { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+.st.is-locked .st-topbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.st.is-locked .st-step, .st.is-locked .st-dots { display: none; }
+
+.st.is-locked .st-intro { position: absolute; z-index: 6; left: 30px; top: 22px; display: block; width: auto; max-width: none; margin: 0; pointer-events: none; }
+.st.is-locked .st-intro h2 { margin: 6px 0 0; font-size: clamp(26px, 3.1cqi, 42px); text-shadow: 0 2px 24px #000; }
+
+/* Branch list */
+.st.is-locked .st-rail { position: absolute; z-index: 6; left: 16px; top: 118px; width: 232px; display: flex; flex-direction: column; gap: 2px; }
+.st.is-locked .st-rail button {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 12px;
+  text-align: left;
+  border-left: 2px solid transparent;
+  color: #8b97a6;
+  font-size: 13px;
+  transition: background .25s, color .25s, border-color .25s;
+}
+.st-rail button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); opacity: .7; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); transition: opacity .25s, box-shadow .25s; }
+.st-rail button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.st-rail button small { font: 500 10px ui-monospace, Consolas, monospace; color: #5d6978; }
+.st.is-locked .st-rail button:hover { color: #fff; background: #ffffff0a; }
+.st.is-locked .st-rail button[aria-pressed="true"] { color: #fff; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), transparent); border-left-color: var(--c); }
+.st-rail button[aria-pressed="true"] i { opacity: 1; box-shadow: 0 0 14px var(--c); }
+
+/* Top-right actions */
+.st.is-locked .st-toolbar { display: contents; }
+.st.is-locked .st-view, .st.is-locked .st-continue {
+  position: absolute;
+  z-index: 6;
+  top: var(--hud);
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px !important;
+  font-size: 13px !important;
+}
+.st.is-locked .st-view { right: calc(var(--hud) + 138px); width: 152px; }
+.st.is-locked .st-continue { display: inline-flex; right: var(--hud); width: 128px; background: #fff; color: #05070a; font-weight: 600; }
+.st.is-locked .st-continue:hover { background: var(--active); }
+.st.is-locked .st-continue span { display: inline-block; animation: st-bob 1.6s ease-in-out infinite; }
+
+/* Bottom-left: score, legend, key hints */
+.st.is-locked .st-prompts { position: absolute; z-index: 6; left: 30px; bottom: var(--hud); width: auto; padding: 0; background: none; border: 0; }
+.st.is-locked .st-score { margin-left: 0; }
+.st.is-locked .st-legend { position: absolute; z-index: 6; left: 30px; bottom: 72px; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
+.st.is-locked .st-keys { position: absolute; z-index: 6; left: 30px; bottom: 140px; display: flex; flex-direction: column; gap: 6px; font: 500 11px ui-monospace, Consolas, monospace; letter-spacing: .08em; color: #7f8b99; transition: opacity .25s; }
+.st-keys kbd { display: inline-block; min-width: 22px; margin-right: 4px; padding: 2px 6px; border: 1px solid #3a4452; border-bottom-width: 2px; border-radius: 4px; background: #0b1016; color: #cbd5e1; font: inherit; text-align: center; }
+
+/* Huge outlined branch name behind the tree */
+.st.is-locked .st-watermark {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  left: 262px;
+  right: calc(var(--panel) + 48px);
+  bottom: 40px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, #000 78%, transparent);
+  font-size: clamp(56px, 7.4cqi, 128px);
+  font-weight: 700;
+  line-height: .9;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--active) 20%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+.st-watermark.is-swap { animation: st-mark .7s cubic-bezier(.2,.8,.2,1); }
+
+/* Detail panel */
+.st.is-locked .st-detail {
+  position: absolute;
+  z-index: 5;
+  right: var(--hud);
+  top: 68px;
+  bottom: 64px;
+  width: var(--panel);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+  background: #04070bdd;
+  border: 1px solid #ffffff1f;
+  border-top: 2px solid var(--active);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  box-shadow: 0 0 60px -24px var(--active);
+}
+.st.is-locked .st-screen { max-width: 100%; }
+.st.is-locked .st-copy { justify-content: flex-start; }
+.st.is-locked .st-copy h4 { font-size: 24px; }
+.st.is-locked .st-copy dl { font-size: 12px; }
+.st.is-locked .st-copy p { -webkit-line-clamp: 6; font-size: 13px; }
+
+/* "Keep scrolling to continue" meter, driven by the lock */
+.st.is-locked .st-leave { display: block; position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none; }
+.st-leave i { display: block; height: 100%; background: var(--active); box-shadow: 0 0 14px var(--active); transform: scaleX(var(--leave, 0)); transform-origin: left; transition: transform .18s ease-out; }
+.st-leave span { position: absolute; left: 330px; bottom: 21px; font: 500 11px ui-monospace, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--active); opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.st.is-leaving .st-leave span { opacity: 1; }
+.st.is-leaving .st-keys { opacity: 0; }
+
+/* Entrance, played when the lock engages */
+.st.is-engaged .st-rail { animation: st-in-l .6s cubic-bezier(.2,.8,.2,1) both; }
+.st.is-engaged .st-detail { animation: st-in-r .6s .08s cubic-bezier(.2,.8,.2,1) both; }
+.st.is-engaged .st-intro { animation: st-in-t .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes st-in-l { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes st-in-r { from { opacity: 0; transform: translateX(24px); } }
+@keyframes st-in-t { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes st-mark { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes st-bob { 50% { transform: translateY(3px); } }
+
+/* Short windows: drop the extras, keep the tree and the panel text */
+@media (max-height: 640px) {
+  .st.is-locked .st-keys, .st.is-locked .st-screen { display: none; }
+  .st.is-locked .st-rail { top: 104px; }
+  .st.is-locked .st-rail button { height: 32px; }
+  .st.is-locked .st-intro h2 { font-size: 26px; }
+}
+@media (max-height: 520px) {
+  .st.is-locked .st-legend { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .st * { transition: none !important; animation: none !important; }
+  .st *, .st.is-engaged * { transition: none !important; animation: none !important; }
   .st-pop { opacity: 1; }
   .st-links line { stroke-dashoffset: 0; }
 }

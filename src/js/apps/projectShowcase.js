@@ -21,7 +21,7 @@ export function createProjectShowcase({ projects, categories, titles }) {
     <ul class="pw-list">
       ${projects.map((project, i) => `
         <li class="pw-row" data-index="${i}" data-project-id="${esc(project.id)}" tabindex="0" role="button" aria-expanded="false">
-          <h3>${esc(titles[project.id] || project.title)}<i aria-hidden="true">↗</i></h3>
+          <h3><small class="pw-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</small>${esc(titles[project.id] || project.title)}<i aria-hidden="true">↗</i></h3>
           <span>${esc(categories[project.id] || 'SOFTWARE ENGINEERING')}</span>
         </li>`).join('')}
     </ul>
@@ -261,7 +261,6 @@ export function createProjectShowcase({ projects, categories, titles }) {
     if (index < 0) return;
     rows[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
     rows[index].focus({ preventScroll: true });
-    side = 'right';
     open(index);
   };
 

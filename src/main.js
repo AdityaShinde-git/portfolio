@@ -417,10 +417,11 @@ document.addEventListener('DOMContentLoaded', () => {
     ? 'compact'
     : (window.innerHeight < 640 ? 'short' : 'wide');
   let activeIconLayout = getIconLayout();
+  const compactIconColumns = () => Math.max(1, Math.floor(desktopShortcuts.clientWidth / 76));
 
   const defaultIconPosition = index => {
     if (activeIconLayout === 'compact') {
-      const columns = Math.max(1, Math.floor(desktopShortcuts.clientWidth / 76));
+      const columns = compactIconColumns();
       return { x: (index % columns) * 76, y: Math.floor(index / columns) * 72 };
     }
     return { x: (index % 2) * 88, y: Math.floor(index / 2) * 84 };
@@ -447,6 +448,12 @@ document.addEventListener('DOMContentLoaded', () => {
     activeIconLayout = getIconLayout();
     desktopShortcuts.style.height = '';
     desktop.style.removeProperty('--desktop-icon-area-height');
+    if (activeIconLayout === 'compact') {
+      const rows = Math.ceil(desktopIcons.length / compactIconColumns());
+      const iconAreaHeight = rows * 72;
+      desktopShortcuts.style.height = `${iconAreaHeight}px`;
+      desktop.style.setProperty('--desktop-icon-area-height', `${iconAreaHeight}px`);
+    }
     const layout = savedIconLayouts[activeIconLayout] || {};
     desktopIcons.forEach((button, index) => {
       const storedPosition = useSavedPositions && layout[button.dataset.launchApp];
@@ -861,5 +868,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  if (!window.location.hash) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#resume`);
+  }
   openRouteFromHash();
 });

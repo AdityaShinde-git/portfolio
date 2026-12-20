@@ -2,8 +2,11 @@ import { resumeData } from '../../data/resumeData.js';
 import { SVG_ICONS } from '../svgIcons.js';
 import { createSkillTree } from './skillTree.js';
 import { createProjectShowcase } from './projectShowcase.js';
+import { createHeroField } from './heroField.js';
+import { bindScrollStory, bindSkillLock, bindFooterOrb } from './immersive.js';
 import './skillTree.css';
 import './projectShowcase.css';
+import './resumeImmersive.css';
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -111,6 +114,19 @@ export function createResumeAppContent() {
     mnemosyne: 'Mnemosyne',
     'oms-hrms': 'OMS'
   };
+  // Each word of the headline rises into place on load.
+  const splitWords = (text, offset = 0) => text.split(' ')
+    .map((word, i) => `<span class="hw"><span style="--i:${offset + i}">${escapeHTML(word)}</span></span>`)
+    .join(' ');
+  const skillTotal = Object.values(resumeData.skills).reduce((sum, list) => sum + list.length, 0);
+  const stats = [
+    [resumeData.experience.length, 'ROLES'],
+    [resumeData.projects.length, 'PROJECTS'],
+    [skillTotal, 'SKILLS']
+  ];
+  const currentRole = resumeData.experience.find(item => /present|current/i.test(`${item.period} ${item.status}`));
+  const cgpaMatch = String(person.cgpa).match(/([\d.]+)\s*\/\s*([\d.]+)/);
+  const cgpaRatio = cgpaMatch ? Math.min(1, Math.max(0, Number(cgpaMatch[1]) / Number(cgpaMatch[2]))) : null;
   const container = document.createElement('div');
   container.className = 'career-experience';
 
@@ -124,22 +140,25 @@ export function createResumeAppContent() {
         <div class="career-opening-aside"><span>ENGINEERING<br />PROFILE</span><span>UPDATED<br />DEC 2026</span></div>
         <div class="career-opening-main">
           <p class="career-kicker">ADITYA SHINDE <span>·</span> ${escapeHTML(person.location)}</p>
-          <h1>Building for<br /><em>the real world.</em></h1>
+          <h1>${splitWords('Building for')}<br /><em>${splitWords('the real world.', 2)}</em></h1>
           <p class="career-summary">${escapeHTML(person.summary)}</p>
           <a class="career-download" href="/Aditya-Shinde-Resume.pdf" download="Aditya-Shinde-Resume.pdf">Download resume <span>.pdf</span> <b>↓</b></a>
+          <ul class="career-stats" aria-label="At a glance">${stats.map(([value, label]) => `<li><b>${value}</b><span>${label}</span></li>`).join('')}</ul>
         </div>
+        ${currentRole ? `<aside class="career-now" aria-label="Current role"><small>CURRENTLY</small><strong>${escapeHTML(currentRole.role)}</strong><em>${escapeHTML(currentRole.company)}</em><span>${escapeHTML(currentRole.period)}</span></aside>` : ''}
+        <button type="button" class="career-cue" data-cue>SCROLL<i></i></button>
       </section>
 
       <section class="career-section">
-        <div class="career-section-heading"><span>01 / EXPERIENCE</span><h2>Where I’ve<br /><em>made a difference.</em></h2></div>
+        <div class="career-section-heading" data-reveal><span>01 / EXPERIENCE</span><h2>Where I’ve<br /><em>made a difference.</em></h2></div>
         <div class="career-timeline">
           ${resumeData.experience.map((experience, index) => `
-            <article class="career-role">
+            <article class="career-role" data-reveal>
               <div class="career-role-meta"><span>0${index + 1}</span><span>${escapeHTML(experience.period)}</span></div>
               <div class="career-role-content">
                 <div class="career-role-heading">
                   <div><h3>${escapeHTML(experience.role)}</h3><p>${escapeHTML(experience.company)}</p></div>
-                  <span class="career-status">${escapeHTML(experience.status)}</span>
+                  <span class="career-status${/present|current/i.test(`${experience.period} ${experience.status}`) ? ' is-live' : ''}">${escapeHTML(experience.status)}</span>
                 </div>
                 <ul>${experience.highlights.map(highlight => `<li>${escapeHTML(highlight)}</li>`).join('')}</ul>
                 <div class="career-tech">${experience.technologies.map(technology => `<span>${escapeHTML(technology)}</span>`).join('')}</div>
@@ -150,16 +169,30 @@ export function createResumeAppContent() {
       </section>
 
       <section class="career-education">
-        <div><span class="career-section-label">02 / EDUCATION</span><h2>Education<br /><em>& foundations.</em></h2></div>
-        <div class="career-education-detail">
+        <div class="career-section-heading" data-reveal><span>02 / EDUCATION</span><h2>Education<br /><em>& foundations.</em></h2></div>
+        <div class="career-education-detail" data-reveal style="--i:2">
           <span>${escapeHTML(person.university)} · ${escapeHTML(person.educationPeriod)}</span>
           <h3>${escapeHTML(person.degree)}</h3>
           <p>CGPA <b>${escapeHTML(person.cgpa)}</b></p>
+          ${cgpaRatio === null ? '' : `<i class="career-cgpa" style="--v:${cgpaRatio.toFixed(3)}" aria-hidden="true"></i>`}
         </div>
       </section>
       <div data-skill-tree></div>
       <div data-project-showcase></div>
-      <footer class="career-footer"><span>GOOD WORK IS A TEAM SPORT.</span><a href="#work" data-portfolio-route="projects">VIEW SELECTED PROJECTS ↗</a></footer>
+      <footer class="career-closing">
+        <canvas class="career-orb" aria-hidden="true"></canvas>
+        <button type="button" class="career-orb-toggle" data-orb-toggle aria-pressed="true" aria-label="Toggle 3D effect">3D <b>ON</b></button>
+        <div class="career-closing-inner">
+          <span class="career-section-label" data-reveal>05 / NEXT</span>
+          <h2 data-reveal style="--i:1">Let’s build the<br /><em>next thing.</em></h2>
+          <div class="career-closing-actions" data-reveal style="--i:2">
+            <a class="career-cta" href="#contact" data-portfolio-route="contact">GET IN TOUCH <span aria-hidden="true">↗</span></a>
+            <a class="career-ghost" href="#work" data-portfolio-route="projects">VIEW SELECTED PROJECTS <span aria-hidden="true">↗</span></a>
+            <a class="career-ghost" href="/Aditya-Shinde-Resume.pdf" download="Aditya-Shinde-Resume.pdf">RESUME .PDF <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <span class="career-orb-hint" aria-hidden="true">DRAG TO SPIN</span>
+      </footer>
     </div>
   `;
 
@@ -168,11 +201,13 @@ export function createResumeAppContent() {
     categories: projectCategories,
     titles: projectDisplayTitles
   });
+  let skillLockControl = null;
   const skillTree = createSkillTree({
     groups: skillGroups,
     getLabel: getSkillNodeLabel,
     getEvidence: getSkillEvidence,
-    onViewProject: showcase.reveal
+    onViewProject: showcase.reveal,
+    onContinue: () => skillLockControl?.release()
   });
   const skillLock = document.createElement('div');
   skillLock.className = 'st-lock';
@@ -181,34 +216,55 @@ export function createResumeAppContent() {
   container.querySelector('[data-project-showcase]').replaceWith(showcase.element);
 
   const careerScroll = container.querySelector('.career-scroll');
-  const syncSkillPin = () => {
-    const scrollTop = careerScroll.getBoundingClientRect().top;
-    const lockBounds = skillLock.getBoundingClientRect();
-    const treeBounds = skillTree.getBoundingClientRect();
-    const pinned = skillLock.classList.contains('is-locked')
-      && lockBounds.top < scrollTop
-      && lockBounds.bottom > treeBounds.bottom - 1
-      && Math.abs(treeBounds.top - scrollTop) < 1;
-
-    skillLock.classList.toggle('is-pinned', pinned);
-
+  // While the tree holds the screen, tell the desktop shell (it can hide the dock and clock).
+  const setImmersive = on => {
+    skillLock.classList.toggle('is-pinned', on);
     const windowElement = container.closest('.os-window');
     const desktop = windowElement?.parentElement;
-    if (windowElement?.classList.contains('active-window') && desktop?.id === 'os-desktop') {
-      desktop.classList.toggle('skills-experience-active', pinned);
+    if (desktop?.id === 'os-desktop') {
+      desktop.classList.toggle('skills-experience-active', on && windowElement.classList.contains('active-window'));
     }
   };
   const syncSkillViewport = () => {
     skillLock.style.setProperty('--st-screen-height', `${careerScroll.clientHeight}px`);
+    container.style.setProperty('--career-view', `${careerScroll.clientHeight}px`);
     const locked = careerScroll.clientWidth >= 761 && careerScroll.clientHeight >= 480;
     skillLock.classList.toggle('is-locked', locked);
     skillTree.classList.toggle('is-locked', locked);
     skillTree.classList.toggle('is-roomy', locked && careerScroll.clientHeight >= 650);
-    syncSkillPin();
   };
-  careerScroll.addEventListener('scroll', syncSkillPin, { passive: true });
   syncSkillViewport();
   new ResizeObserver(syncSkillViewport).observe(careerScroll);
+  skillLockControl = bindSkillLock({ container, scroller: careerScroll, section: skillLock, tree: skillTree, onChange: setImmersive });
+
+  // --- Immersive layer ---
+  const opening = container.querySelector('.career-opening');
+  createHeroField(opening, skillGroups.map(group => group.color));
+
+  showcase.element.querySelector('.pw-heading')?.setAttribute('data-reveal', '');
+  showcase.element.querySelectorAll('.pw-row').forEach((row, i) => {
+    row.setAttribute('data-reveal', '');
+    row.style.setProperty('--i', String(i));
+  });
+
+  const chapters = [
+    { id: 'intro', label: 'Intro', element: opening },
+    { id: 'experience', label: 'Experience', element: container.querySelector('.career-section') },
+    { id: 'education', label: 'Education', element: container.querySelector('.career-education') },
+    { id: 'skills', label: 'Skills', element: skillLock },
+    { id: 'work', label: 'Work', element: showcase.element },
+    { id: 'contact', label: 'Contact', element: container.querySelector('.career-closing') }
+  ];
+  const story = bindScrollStory({ container, scroller: careerScroll, chapters });
+  container.querySelector('[data-cue]').addEventListener('click', () => story.scrollToChapter(chapters[1]));
+
+  const closing = chapters[5].element;
+  closing.addEventListener('pointermove', event => {
+    const bounds = closing.getBoundingClientRect();
+    closing.style.setProperty('--mx', `${event.clientX - bounds.left}px`);
+    closing.style.setProperty('--my', `${event.clientY - bounds.top}px`);
+  });
+  bindFooterOrb({ footer: closing, colors: skillGroups.map(group => group.color) });
 
   return container;
 }
